@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="pw.backsty.presentation.controller.BookCatalogController"
+      spacing="0" VBox.vgrow="ALWAYS"
+      style="-fx-background-color: transparent;">
+
+    <!-- ── TOOLBAR ─────────────────────────────────────────────────── -->
+    <HBox styleClass="toolbar-panel" alignment="CENTER_LEFT" spacing="10">
+
+        <!-- Заголовок экрана -->
+        <FontIcon iconLiteral="mdi2b-book-multiple" iconSize="18"
+                  style="-fx-icon-color: #6366f1;"/>
+        <Label text="Каталог книг"
+               style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1e293b;
+                      -fx-padding: 0 12 0 0;"/>
+
+        <!-- ── Поиск растягивается, занимает свободное место ─────── -->
+        <HBox styleClass="search-wrap" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+            <FontIcon iconLiteral="mdi2m-magnify" iconSize="15" styleClass="search-icon"/>
+            <TextField fx:id="searchField"
+                       promptText="Название, автор или ISBN..."
+                       styleClass="search-field"
+                       HBox.hgrow="ALWAYS"
+                       onKeyReleased="#onSearch"/>
+        </HBox>
+
+        <!-- Фильтр раздела -->
+        <ComboBox fx:id="sectionFilter"
+                  promptText="Все разделы"
+                  onAction="#onSearch"
+                  style="-fx-pref-width: 180px; -fx-min-width: 150px;"/>
+
+        <!-- Сброс -->
+        <Button text="Сбросить" styleClass="btn-ghost" onAction="#onClearSearch"/>
+
+        <Separator orientation="VERTICAL" style="-fx-padding: 0 4 0 4;"/>
+
+        <!-- CRUD книг -->
+        <Button text="Добавить" styleClass="btn-accent" onAction="#onAddBook">
+            <graphic><FontIcon iconLiteral="mdi2b-book-plus" iconSize="14"/></graphic>
+        </Button>
+        <Button text="Изменить" styleClass="btn-outline" onAction="#onEditBook">
+            <graphic><FontIcon iconLiteral="mdi2b-book-edit-outline" iconSize="14"/></graphic>
+        </Button>
+        <Button text="Удалить" styleClass="btn-danger" onAction="#onDeleteBook">
+            <graphic><FontIcon iconLiteral="mdi2b-book-remove-multiple-outline" iconSize="14"/></graphic>
+        </Button>
+
+        <!-- Счётчик -->
+        <Label fx:id="totalBooksLabel" text="0 книг"
+               style="-fx-font-size: 12px; -fx-text-fill: #94a3b8;
+                      -fx-min-width: 60px; -fx-padding: 0 4 0 4;"/>
+
+    </HBox>
+
+    <!-- ── СПЛИТ: каталог | экземпляры ────────────────────────────── -->
+    <SplitPane VBox.vgrow="ALWAYS" dividerPositions="0.62"
+               style="-fx-background-color: transparent; -fx-padding: 12;
+                      -fx-box-border: transparent;">
+
+        <!-- Таблица книг -->
+        <VBox styleClass="card" spacing="0" minWidth="400"
+              style="-fx-background-radius: 10; -fx-padding: 0;">
+
+            <HBox styleClass="card-header-row" alignment="CENTER_LEFT" spacing="8">
+                <FontIcon iconLiteral="mdi2f-format-list-text" iconSize="14"
+                          style="-fx-icon-color: #94a3b8;"/>
+                <Label text="Библиографический каталог" styleClass="card-subtitle"/>
+            </HBox>
+
+            <TableView fx:id="booksTable" VBox.vgrow="ALWAYS"
+                       style="-fx-background-radius: 0 0 10 10;">
+                <columns>
+                    <TableColumn fx:id="colTitle"     text="НАЗВАНИЕ"  minWidth="180" prefWidth="260"/>
+                    <TableColumn fx:id="colAuthor"    text="АВТОР"     minWidth="130" prefWidth="170"/>
+                    <TableColumn fx:id="colIsbn"      text="ISBN"      minWidth="120" prefWidth="135"/>
+                    <TableColumn fx:id="colSection"   text="РАЗДЕЛ"    minWidth="110" prefWidth="140"/>
+                    <TableColumn fx:id="colAvailable" text="НАЛИЧИЕ"   minWidth="80"  prefWidth="90"/>
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                </columnResizePolicy>
+            </TableView>
+
+        </VBox>
+
+        <!-- Экземпляры -->
+        <VBox styleClass="card" spacing="0" minWidth="220"
+              style="-fx-background-radius: 10; -fx-padding: 0;">
+
+            <HBox styleClass="card-header-row" alignment="CENTER_LEFT" spacing="8">
+                <FontIcon iconLiteral="mdi2b-book-multiple-outline" iconSize="14"
+                          style="-fx-icon-color: #94a3b8;"/>
+                <Label text="Экземпляры" styleClass="card-subtitle"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="Добавить экз." styleClass="btn-ghost" onAction="#onAddCopy">
+                    <graphic><FontIcon iconLiteral="mdi2p-plus-box-outline" iconSize="13"/></graphic>
+                </Button>
+                <Button text="Удалить экз." styleClass="btn-ghost" onAction="#onDeleteCopy">
+                    <graphic><FontIcon iconLiteral="mdi2m-minus-box-outline" iconSize="13"/></graphic>
+                </Button>
+            </HBox>
+
+            <HBox style="-fx-padding: 8 14 8 14; -fx-background-color: #f8fafc;
+                         -fx-border-color: transparent transparent #e2e8f0 transparent;
+                         -fx-border-width: 0 0 1 0;">
+                <Label fx:id="selectedBookInfoLabel" text="Выберите книгу..."
+                       style="-fx-font-size: 12px; -fx-text-fill: #64748b; -fx-wrap-text: true;"
+                       maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            </HBox>
+
+            <ListView fx:id="copiesListView" VBox.vgrow="ALWAYS"
+                      style="-fx-background-radius: 0 0 10 10; -fx-border-color: transparent;"/>
+
+        </VBox>
+
+    </SplitPane>
+
+</VBox>

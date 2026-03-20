@@ -1,0 +1,172 @@
+@startuml
+scale 1100 width
+title Лаб. работа №1 — Диаграмма классов 3/7\nДоменная модель: Абонементы, читательские билеты и QR-коды
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontSize 16
+skinparam titleFontSize 20
+skinparam noteFontSize 15
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam enum {
+    BackgroundColor #FFF8DC
+    BorderColor #B8860B
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+hide empty members
+
+' ═══ LENDING ══════════════════════════════════════════════════════════════════
+
+package "domain.model.lending" {
+
+    enum LoanStatus {
+        ACTIVE   : Активен
+        OVERDUE  : Просрочен
+        RETURNED : Возвращена
+        LOST     : Утеряна
+    }
+
+    enum LibraryCardStatus {
+        ACTIVE    : Действует
+        BLOCKED   : Заблокирован
+        EXPIRED   : Истёк
+        CANCELLED : Аннулирован
+    }
+
+    class LoanHistoryEntry <<record>> {
+        + timestamp : LocalDateTime
+        + status    : LoanStatus
+        + note      : String
+    }
+
+    class Loan {
+        - id           : String
+        - bookCopy     : BookCopy
+        - borrower     : Person
+        - issuedDate   : LocalDate
+        - dueDate      : LocalDate
+        - returnedDate : LocalDate
+        - status       : LoanStatus
+        - history      : List<LoanHistoryEntry>
+        ..
+        + returnBook(returnDate : LocalDate) : void
+        + extend(newDueDate : LocalDate) : void
+        + markOverdue() : void
+        + markLost() : void
+        + isOverdue() : boolean
+        + getOverdueDays() : long
+    }
+
+    class LibraryCard {
+        - id          : String
+        - cardNumber  : String
+        - holder      : Person
+        - issuedDate  : LocalDate
+        - expiryDate  : LocalDate
+        - status      : LibraryCardStatus
+        - qrCode      : QrCode
+        - loanHistory : List<Loan>
+        ..
+        + addLoan(loan : Loan) : void
+        + getActiveLoans() : List<Loan>
+        + hasOverdueLoans() : boolean
+        + getBooksOnHandCount() : int
+        + isExpired() : boolean
+        + isBlocked() : boolean
+        + renew() : void
+    }
+}
+
+' ═══ QR ═══════════════════════════════════════════════════════════════════════
+
+package "domain.model.qr" {
+
+    enum QrCodeType {
+        LIBRARY_CARD : Читательский билет
+        BOOK_COPY    : Экземпляр книги
+    }
+
+    class QrCode {
+        - id          : String
+        - payload     : String
+        - type        : QrCodeType
+        - entityId    : String
+        - generatedAt : LocalDateTime
+        - imageData   : byte[]
+    }
+}
+
+' ═══ STUBS (other packages) ══════════════════════════════════════════════════
+
+package "domain.model <<extern>>" {
+    class Person <<extern>> {
+        + getFullName() : String
+    }
+    class BookCopy <<extern>> {
+        - inventoryNumber : String
+        + isAvailable() : boolean
+    }
+}
+
+' ═══ RELATIONS ═══════════════════════════════════════════════════════════════
+
+' Composition: LibraryCard владеет историей абонементов
+LibraryCard "1" *-- "0..*" Loan             : loanHistory
+
+' Composition: Loan содержит записи истории
+Loan        "1" *-- "0..*" LoanHistoryEntry  : history
+
+' Associations: статусы
+LibraryCard -->  LibraryCardStatus : status
+Loan        -->  LoanStatus        : status
+
+' Association: история наследует статус
+LoanHistoryEntry -->  LoanStatus   : status
+
+' Associations: стороны абонемента
+LibraryCard -->  Person    : holder
+Loan        -->  Person    : borrower
+Loan        -->  BookCopy  : bookCopy
+
+' QrCode привязан к билету
+LibraryCard -->  QrCode       : qrCode
+QrCode      -->  QrCodeType   : type
+
+' ═══ NOTES ═══════════════════════════════════════════════════════════════════
+
+note bottom of LibraryCard
+  Жизненный цикл статуса:
+  ACTIVE → BLOCKED  (hasOverdueLoans)
+  ACTIVE → EXPIRED  (expiryDate истёк)
+  BLOCKED → ACTIVE  (unblockCard)
+  EXPIRED → ACTIVE  (renewLibraryCard)
+  ACTIVE/BLOCKED → CANCELLED
+end note
+
+note bottom of Loan
+  Жизненный цикл статуса:
+  ACTIVE → RETURNED (returnBook)
+  ACTIVE → OVERDUE  (dueDate прошёл)
+  OVERDUE → RETURNED (returnBook)
+  ACTIVE/OVERDUE → LOST (markLost)
+end note
+
+note bottom of QrCode
+  Payload для читательского билета:
+  {"type":"LIBRARY_CARD","id":"...","cardNumber":"001"}
+  Payload для экземпляра книги:
+  {"type":"BOOK_COPY","id":"...","inv":"А8-001"}
+end note
+
+@enduml

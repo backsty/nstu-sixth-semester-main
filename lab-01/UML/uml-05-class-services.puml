@@ -1,0 +1,154 @@
+@startuml
+scale 1000 width
+title Лаб. работа №1 — Диаграмма классов 5/7\nСлой сервисов и инфраструктуры (QR, уведомления)
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontSize 16
+skinparam titleFontSize 20
+skinparam noteFontSize 15
+skinparam nodesep 75
+skinparam ranksep 85
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam interface {
+    BackgroundColor #E8F8E8
+    BorderColor #2A7A2A
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+hide empty members
+
+' ═══ APPLICATION SERVICES ════════════════════════════════════════════════════
+
+package "application.service" {
+
+    interface NotificationService <<interface>> {
+        + sendOverdueNotification(loan : Loan) : void
+    }
+
+    class LendingService {
+        - {static} DEFAULT_LOAN_DAYS : int = 14
+        - {static} MAX_ACTIVE_LOANS  : int = 5
+        - loanRepository      : LoanRepository
+        - cardRepository      : LibraryCardRepository
+        - notificationService : NotificationService
+        ..
+        + issueCopy(copy : BookCopy, card : LibraryCard, days : int) : Loan
+        + returnCopy(loan : Loan) : void
+        + extendLoan(loan : Loan, additionalDays : int) : void
+        + processOverdueLoans() : List<Loan>
+        + issueLibraryCard(person : Person, cardNumber : String) : LibraryCard
+        + renewLibraryCard(card : LibraryCard) : void
+        + renewLibraryCard(card : LibraryCard, newExpiry : LocalDate) : void
+        + markLost(loan : Loan) : void
+        + cancelLibraryCard(card : LibraryCard) : void
+        + unblockCard(card : LibraryCard) : void
+    }
+
+    class QrCodeService {
+        - generator : QrCodeGenerator
+        ..
+        + generateForLibraryCard(card : LibraryCard) : QrCode
+        + generateForBookCopy(copy : BookCopy) : QrCode
+        + decode(imageData : byte[]) : String
+        + detectType(payload : String) : QrCodeType
+        + extractEntityId(payload : String) : String
+    }
+}
+
+' ═══ INFRASTRUCTURE — QR ══════════════════════════════════════════════════
+
+package "infrastructure.qr" {
+
+    interface QrCodeGenerator <<interface>> {
+        + generate(payload : String) : byte[]
+        + decode(imageData : byte[]) : String
+    }
+
+    class ZxingQrCodeGenerator {
+        - {static} SIZE : int = 300
+        ..
+        + generate(payload : String) : byte[]
+        + decode(imageData : byte[]) : String
+    }
+
+    class QrCodeException {
+        + QrCodeException(message : String)
+        + QrCodeException(message : String, cause : Throwable)
+    }
+}
+
+' ═══ INFRASTRUCTURE — NOTIFICATION ══════════════════════════════════════════
+
+package "infrastructure.notification" {
+
+    class ConsoleNotificationService {
+        + sendOverdueNotification(loan : Loan) : void
+    }
+}
+
+' ═══ STUBS ═══════════════════════════════════════════════════════════════════
+
+package "domain.repository <<extern>>" {
+    interface LoanRepository <<interface extern>>
+    interface LibraryCardRepository <<interface extern>>
+}
+
+LendingService -[hidden]d- QrCodeService
+QrCodeGenerator -[hidden]d- ZxingQrCodeGenerator
+ZxingQrCodeGenerator -[hidden]d- QrCodeException
+NotificationService -[hidden]d- ConsoleNotificationService
+
+' ═══ REALIZATION ══════════════════════════════════════════════════════════════
+
+ZxingQrCodeGenerator       ..|>  QrCodeGenerator
+ConsoleNotificationService ..|>  NotificationService
+QrCodeException             --|>  RuntimeException
+
+' ═══ SERVICE DEPENDENCIES ════════════════════════════════════════════════════
+
+LendingService  -->  LoanRepository         : loanRepository
+LendingService  -->  LibraryCardRepository  : cardRepository
+LendingService  -->  NotificationService    : notificationService
+
+QrCodeService   -->  QrCodeGenerator        : generator
+
+' ═══ NOTES ═══════════════════════════════════════════════════════════════════
+
+note bottom of LendingService
+  Бизнес-правила выдачи:
+  — Лимит книг на руках: 5 шт.
+  — Срок по умолчанию: 14 дней
+  — Проверка статуса билета ACTIVE
+  — Проверка BookCopy.status = AVAILABLE
+  — Автоблокировка карточки при просрочке
+end note
+
+note bottom of QrCodeService
+  Payload для LibraryCard:
+  {"type":"LIBRARY_CARD","id":"...","cardNumber":"001"}
+  Payload для BookCopy:
+  {"type":"BOOK_COPY","id":"...","inv":"А8-001","isbn":"978-..."}
+end note
+
+note bottom of ZxingQrCodeGenerator
+  Реализация через библиотеку ZXing.
+  Размер QR-кода по умолчанию: 300×300 px.
+  Формат вывода: PNG (byte[]).
+end note
+
+note bottom of ConsoleNotificationService
+  В учебном проекте уведомления
+  выводятся в лог через SLF4J/Logback.
+  В реальной системе — email/SMS.
+end note
+
+@enduml

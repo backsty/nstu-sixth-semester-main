@@ -1,0 +1,177 @@
+@startuml
+scale 1300 width
+title Лаб. работа №1 — Диаграмма классов 7/7\nСлой представления: диалоги, утилиты и запуск приложения
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontSize 18
+skinparam titleFontSize 22
+skinparam noteFontSize 16
+skinparam nodesep 55
+skinparam ranksep 70
+skinparam ArrowThickness 1.2
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam note {
+    BackgroundColor #F7F2D7
+    BorderColor #AAAAAA
+}
+hide empty members
+
+package "presentation.controller <<extern>>" {
+    class BookCatalogController <<extern>>
+    class LibraryCardController <<extern>>
+    class LoanController <<extern>>
+    class OverdueController <<extern>>
+    class AppContext <<extern>>
+    class MainController <<extern>>
+}
+
+package "presentation.ui" {
+    together {
+        class BookFormDialog <<dialog>> {
+            + BookFormDialog(existing : Book)
+            + showAndWait() : Optional<Book>
+        }
+
+        class AddCopyDialog <<dialog>> {
+            + AddCopyDialog(book : Book)
+            + showAndWait() : Optional<String>
+        }
+
+        class PersonFormDialog <<dialog>> {
+            + PersonFormDialog(classes : List<SchoolClass>)
+            + showAndWait() : Optional<Person>
+        }
+
+        class RenewCardDialog <<dialog>> {
+            + RenewCardDialog(card : LibraryCard)
+            + showAndWait() : Optional<LocalDate>
+        }
+
+        class ExtendLoanDialog <<dialog>> {
+            + ExtendLoanDialog(loan : Loan)
+            + showAndWait() : Optional<Integer>
+        }
+
+        class ConfirmDialog <<dialog>> {
+            + ConfirmDialog(title : String, message : String)
+            + showAndWait() : Optional<ButtonType>
+        }
+
+        class QrCodeDialog <<dialog>> {
+            + QrCodeDialog(qrCode : QrCode, subtitle : String)
+        }
+
+        class BookCopyCell <<ui component>> {
+            + updateItem(item : BookCopy, empty : boolean) : void
+        }
+    }
+}
+
+package "presentation.util" {
+    class DialogHelper <<utility>> {
+        - SIDEBAR_WIDTH : double = 232.0
+        ..
+        + centerOnContent(dialog : Dialog<?>) : void
+        + setDialogHeader(dialog, icon, color, size, title) : void
+        + alignButtons(pane : DialogPane) : void
+    }
+
+    class AlertHelper <<utility>> {
+        + showInfo(title : String, message : String) : void
+        + showSuccess(message : String) : void
+        + showConfirm(title : String, message : String) : Optional<Boolean>
+    }
+
+    class DateFormatter <<utility>> {
+        + formatFull(date : LocalDate) : String
+        + formatShort(date : LocalDate) : String
+        + formatDueDate(dueDate, returnedDate) : String
+    }
+
+    class StatusStyleMapper <<utility>> {
+        + toCssClass(status : LoanStatus) : String
+        + toCssClass(status : BookCopyStatus) : String
+        + toCardCssClass(status : LibraryCardStatus) : String
+    }
+}
+
+package "bootstrap" {
+    class Main {
+        + main(args : String[]) : void
+    }
+
+    class App {
+        - PREF_W : double = 1420
+        - PREF_H : double = 850
+        ..
+        + start(stage : Stage) : void
+        - openMain(stage : Stage) : void
+    }
+
+    class DataInitializer {
+        - ctx : AppContext
+        ..
+        + initialize(onProgress : Consumer<Double>) : void
+    }
+}
+
+BookFormDialog -[hidden]r- AddCopyDialog
+AddCopyDialog -[hidden]r- PersonFormDialog
+PersonFormDialog -[hidden]r- RenewCardDialog
+BookFormDialog -[hidden]d- ExtendLoanDialog
+ExtendLoanDialog -[hidden]r- ConfirmDialog
+ConfirmDialog -[hidden]r- QrCodeDialog
+QrCodeDialog -[hidden]r- BookCopyCell
+
+DialogHelper -[hidden]r- AlertHelper
+AlertHelper -[hidden]r- DateFormatter
+DateFormatter -[hidden]r- StatusStyleMapper
+
+StatusStyleMapper -[hidden]r- Main
+Main -[hidden]d- App
+App -[hidden]d- DataInitializer
+
+BookCatalogController ..> BookFormDialog : opens
+BookCatalogController ..> AddCopyDialog : opens
+LibraryCardController ..> PersonFormDialog : opens
+LibraryCardController ..> RenewCardDialog : opens
+LibraryCardController ..> QrCodeDialog : opens
+LoanController ..> ExtendLoanDialog : opens
+OverdueController ..> ConfirmDialog : opens
+
+BookFormDialog ..> DialogHelper
+AddCopyDialog ..> DialogHelper
+PersonFormDialog ..> DialogHelper
+RenewCardDialog ..> DialogHelper
+ExtendLoanDialog ..> DialogHelper
+ConfirmDialog ..> DialogHelper
+QrCodeDialog ..> DialogHelper
+AlertHelper ..> DialogHelper
+
+Main ..> App : launch()
+App ..> AppContext : initializes
+App ..> DataInitializer : demo data
+App ..> MainController : loads main window
+DataInitializer ..> AppContext : uses
+
+note bottom of DialogHelper
+  Общая утилита диалогов:
+  центрирование в зоне контента,
+  оформление заголовка и кнопок,
+  единый стиль окон JavaFX.
+end note
+
+note bottom of DataInitializer
+  Создаёт демонстрационные данные
+  при старте приложения.
+  Заполняет репозитории через AppContext.
+end note
+
+@enduml

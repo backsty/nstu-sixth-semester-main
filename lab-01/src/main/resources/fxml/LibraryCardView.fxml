@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="pw.backsty.presentation.controller.LibraryCardController"
+      spacing="0" VBox.vgrow="ALWAYS"
+      style="-fx-background-color: transparent;">
+
+    <!-- ── TOOLBAR ─────────────────────────────────────────────────── -->
+    <HBox styleClass="toolbar-panel" alignment="CENTER_LEFT" spacing="10">
+        <FontIcon iconLiteral="mdi2c-card-account-details-outline" iconSize="18"
+                  style="-fx-icon-color: #6366f1;"/>
+        <Label text="Читательские билеты"
+               style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1e293b;
+                      -fx-padding: 0 12 0 0;"/>
+
+        <HBox styleClass="search-wrap" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+            <FontIcon iconLiteral="mdi2m-magnify" iconSize="15" styleClass="search-icon"/>
+            <TextField fx:id="searchField"
+                       promptText="Поиск по номеру или ФИО..."
+                       styleClass="search-field"
+                       HBox.hgrow="ALWAYS"
+                       onKeyReleased="#onSearch"/>
+        </HBox>
+
+        <Label fx:id="totalLabel" text="0 билетов"
+               style="-fx-font-size: 12px; -fx-text-fill: #94a3b8; -fx-min-width: 80px;"/>
+    </HBox>
+
+    <!-- ── СПЛИТ ───────────────────────────────────────────────────── -->
+    <SplitPane VBox.vgrow="ALWAYS" dividerPositions="0.65"
+               style="-fx-background-color: transparent; -fx-padding: 12;
+                      -fx-box-border: transparent;">
+
+        <!-- Таблица билетов -->
+        <VBox styleClass="card" spacing="0" minWidth="400"
+              style="-fx-background-radius: 10; -fx-padding: 0;">
+
+            <!-- Заголовок + кнопки действий -->
+            <HBox styleClass="card-header-row" alignment="CENTER_LEFT" spacing="6">
+                <FontIcon iconLiteral="mdi2c-card-multiple-outline" iconSize="14"
+                          style="-fx-icon-color: #94a3b8;"/>
+                <Label text="Список билетов" styleClass="card-subtitle"
+                       HBox.hgrow="ALWAYS"/>
+
+                <Button text="QR" styleClass="btn-ghost" onAction="#onShowQr">
+                    <graphic><FontIcon iconLiteral="mdi2q-qrcode" iconSize="14"/></graphic>
+                </Button>
+
+                <Button text="Продлить" styleClass="btn-outline" onAction="#onRenewSelected">
+                    <graphic><FontIcon iconLiteral="mdi2c-calendar-plus" iconSize="14"/></graphic>
+                </Button>
+
+                <Button text="Разблокировать" styleClass="btn-ghost" onAction="#onUnblockSelected"
+                        style="-fx-text-fill: #16a34a;">
+                    <graphic><FontIcon iconLiteral="mdi2l-lock-open-outline" iconSize="14"
+                                       style="-fx-icon-color: #16a34a;"/></graphic>
+                </Button>
+
+                <Button text="Аннулировать" styleClass="btn-danger" onAction="#onCancelSelected">
+                    <graphic><FontIcon iconLiteral="mdi2c-card-remove-outline" iconSize="14"/></graphic>
+                </Button>
+            </HBox>
+
+            <TableView fx:id="cardsTable" VBox.vgrow="ALWAYS"
+                       style="-fx-background-radius: 0 0 10 10;">
+                <columns>
+                    <TableColumn fx:id="colCardNumber" text="№ БИЛЕТА"     minWidth="85"  prefWidth="100"/>
+                    <TableColumn fx:id="colHolder"     text="ЧИТАТЕЛЬ"     minWidth="160" prefWidth="200"/>
+                    <TableColumn fx:id="colStatus"     text="СТАТУС"       minWidth="110" prefWidth="120"/>
+                    <TableColumn fx:id="colIssued"     text="ВЫДАН"        minWidth="90"  prefWidth="100"/>
+                    <TableColumn fx:id="colExpiry"     text="ДЕЙСТВУЕТ ДО" minWidth="110" prefWidth="130"/>
+                    <TableColumn fx:id="colBooks"      text="НА РУКАХ"     minWidth="70"  prefWidth="80"/>
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                </columnResizePolicy>
+            </TableView>
+
+        </VBox>
+
+        <!-- Форма создания нового билета -->
+        <VBox styleClass="card" spacing="0" minWidth="200"
+              style="-fx-background-radius: 10; -fx-padding: 0;">
+
+            <HBox styleClass="card-header-row" alignment="CENTER_LEFT" spacing="8">
+                <FontIcon iconLiteral="mdi2c-card-plus-outline" iconSize="14"
+                          style="-fx-icon-color: #16a34a;"/>
+                <Label text="Оформить новый билет"
+                       style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #16a34a;"/>
+            </HBox>
+
+            <VBox spacing="14" style="-fx-padding: 16 18 16 18;">
+
+                <VBox spacing="5">
+                    <Label text="Читатель" styleClass="label-muted"/>
+                    <ComboBox fx:id="holderComboBox"
+                              promptText="Выберите читателя..."
+                              maxWidth="Infinity" style="-fx-pref-width: 9999px;"/>
+                    <Button text="➕ Добавить нового читателя" styleClass="btn-ghost"
+                            onAction="#onAddPerson" maxWidth="Infinity"
+                            style="-fx-text-fill: #6366f1;"/>
+                </VBox>
+
+                <VBox spacing="5">
+                    <Label text="Номер билета" styleClass="label-muted"/>
+                    <TextField fx:id="newCardNumberField"
+                               promptText="Например: 00123"
+                               styleClass="text-field" maxWidth="Infinity"/>
+                </VBox>
+
+                <Button text="Оформить билет" styleClass="btn-accent"
+                        onAction="#onCreateCard" maxWidth="Infinity">
+                    <graphic><FontIcon iconLiteral="mdi2c-card-plus" iconSize="15"/></graphic>
+                </Button>
+
+                <Separator/>
+
+                <VBox spacing="5">
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <FontIcon iconLiteral="mdi2i-information-outline" iconSize="13"
+                                  style="-fx-icon-color: #94a3b8;"/>
+                        <Label text="Срок задаётся при продлении" styleClass="label-hint"/>
+                    </HBox>
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <FontIcon iconLiteral="mdi2q-qrcode" iconSize="13"
+                                  style="-fx-icon-color: #94a3b8;"/>
+                        <Label text="QR-код генерируется автоматически" styleClass="label-hint"/>
+                    </HBox>
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <FontIcon iconLiteral="mdi2l-lock-open-outline" iconSize="13"
+                                  style="-fx-icon-color: #94a3b8;"/>
+                        <Label text="Снятие блокировки — кнопка в заголовке"
+                               styleClass="label-hint"/>
+                    </HBox>
+                </VBox>
+
+            </VBox>
+        </VBox>
+
+    </SplitPane>
+
+</VBox>

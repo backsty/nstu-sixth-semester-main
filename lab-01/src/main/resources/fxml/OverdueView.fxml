@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="pw.backsty.presentation.controller.OverdueController"
+      spacing="0" VBox.vgrow="ALWAYS"
+      style="-fx-background-color: transparent;">
+
+    <HBox styleClass="toolbar-panel" alignment="CENTER_LEFT" spacing="10">
+        <FontIcon iconLiteral="mdi2a-alarm-light-outline" iconSize="18"
+                  style="-fx-icon-color: #dc2626;"/>
+        <Label text="Просроченные книги"
+               style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1e293b;"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="totalOverdueLabel" text="Просрочено: 0 кн."
+               style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #94a3b8;"/>
+        <Separator orientation="VERTICAL" style="-fx-padding: 0 4 0 4;"/>
+        <Button text="Обновить" styleClass="btn-ghost" onAction="#onRefresh">
+            <graphic><FontIcon iconLiteral="mdi2r-refresh" iconSize="14"/></graphic>
+        </Button>
+        <Button text="Обработать просрочки" styleClass="btn-primary" onAction="#onProcessOverdue">
+            <graphic><FontIcon iconLiteral="mdi2a-alarm-check" iconSize="14"/></graphic>
+        </Button>
+        <Button text="Принять выбранную" styleClass="btn-accent" onAction="#onReturnSelected">
+            <graphic><FontIcon iconLiteral="mdi2b-book-arrow-left" iconSize="14"/></graphic>
+        </Button>
+        <Button text="Утеряна" styleClass="btn-danger" onAction="#onMarkLost">
+            <graphic><FontIcon iconLiteral="mdi2b-book-alert-outline" iconSize="14"/></graphic>
+        </Button>
+    </HBox>
+
+    <!-- Предупреждение -->
+    <HBox styleClass="warning-block" alignment="CENTER_LEFT" spacing="12">
+        <FontIcon iconLiteral="mdi2i-information-outline" iconSize="15"/>
+        <Label text="«Обработать просрочки» — обновит статусы, заблокирует билеты и отправит уведомления в лог."
+               style="-fx-font-size: 12px; -fx-text-fill: #92400e; -fx-wrap-text: true;"
+               HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lastCheckLabel" text=""
+               style="-fx-font-size: 11px; -fx-text-fill: #94a3b8;"/>
+    </HBox>
+
+    <VBox VBox.vgrow="ALWAYS" style="-fx-padding: 12;">
+        <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="0"
+              style="-fx-background-radius: 10; -fx-padding: 0;">
+
+            <HBox styleClass="card-header-row" alignment="CENTER_LEFT" spacing="8">
+                <FontIcon iconLiteral="mdi2c-clock-alert-outline" iconSize="14"
+                          style="-fx-icon-color: #94a3b8;"/>
+                <Label text="Список просроченных абонементов" styleClass="card-subtitle"/>
+            </HBox>
+
+            <TableView fx:id="overdueTable" VBox.vgrow="ALWAYS"
+                       style="-fx-background-radius: 0 0 10 10;">
+                <columns>
+                    <TableColumn fx:id="colReader"      text="ЧИТАТЕЛЬ"        minWidth="160" prefWidth="200"/>
+                    <TableColumn fx:id="colBook"        text="КНИГА"           minWidth="200" prefWidth="280"/>
+                    <TableColumn fx:id="colDue"         text="СРОК ВОЗВРАТА"   minWidth="120" prefWidth="140"/>
+                    <TableColumn fx:id="colOverdueDays" text="ПРОСРОЧЕНО"      minWidth="100" prefWidth="120"/>
+                    <TableColumn fx:id="colStatus"      text="СТАТУС"          minWidth="90"  prefWidth="110"/>
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                </columnResizePolicy>
+            </TableView>
+
+        </VBox>
+    </VBox>
+
+</VBox>

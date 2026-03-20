@@ -1,0 +1,72 @@
+@startuml
+scale 1.25
+title Лаб. работа №1 — Диаграмма деятельности\nВыдача книги читателю на абонемент
+
+skinparam shadowing false
+skinparam activityBorderColor #555555
+skinparam activityBackgroundColor #F4F4F4
+skinparam activityArrowColor #333333
+skinparam swimlaneBorderColor #555555
+skinparam defaultFontSize 18
+skinparam titleFontSize 26
+skinparam ArrowThickness 1.4
+skinparam ranksep 6
+skinparam nodesep 6
+
+|Библиотекарь|
+start
+:Вводит номер читательского билета;
+
+|Система|
+:Ищет LibraryCard по номеру;
+if (Билет найден?) then (да)
+else (нет)
+    :Показать ошибку: билет не найден;
+    stop
+endif
+
+:Проверить LibraryCard.status = ACTIVE;
+if (Билет активен?) then (да)
+else (нет)
+    :Показать ошибку: билет заблокирован;
+    stop
+endif
+
+:Проверить лимит активных выдач < 5;
+if (Лимит не превышен?) then (да)
+else (нет)
+    :Показать ошибку: превышен лимит;
+    stop
+endif
+
+|Библиотекарь|
+:Вводит инвентарный номер экземпляра;
+
+|Система|
+:Ищет BookCopy по инвентарному номеру;
+if (Экземпляр найден?) then (да)
+else (нет)
+    :Показать ошибку: экземпляр не найден;
+    stop
+endif
+
+:Проверить BookCopy.status = AVAILABLE;
+if (Экземпляр доступен?) then (да)
+else (нет)
+    :Показать ошибку: экземпляр недоступен;
+    stop
+endif
+
+|Библиотекарь|
+:Подтверждает выдачу на 14 дней;
+
+|Система|
+:LendingService.issueCopy() создаёт Loan;
+:BookCopy.status → ISSUED;
+:Сохранить Loan в LoanRepository;
+:Показать подтверждение с датой возврата;
+
+|Библиотекарь|
+:Передаёт книгу читателю;
+stop
+@enduml

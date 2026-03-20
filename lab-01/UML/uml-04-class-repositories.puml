@@ -1,0 +1,152 @@
+@startuml
+scale 1000 width
+title Лаб. работа №1 — Диаграмма классов 4/7\nРепозитории: интерфейсы и in-memory реализации
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontSize 16
+skinparam titleFontSize 20
+skinparam noteFontSize 15
+skinparam nodesep 75
+skinparam ranksep 85
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam interface {
+    BackgroundColor #E8F8E8
+    BorderColor #2A7A2A
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+hide empty members
+
+' ═══ INTERFACES (domain layer) ═══════════════════════════════════════════════
+
+package "domain.repository" {
+
+    interface BookRepository <<interface>> {
+        + save(book : Book) : void
+        + delete(id : String) : void
+        + findById(id : String) : Optional<Book>
+        + findByIsbn(isbn : String) : Optional<Book>
+        + findAll() : List<Book>
+        + findByTitleContaining(title : String) : List<Book>
+        + findByAuthorContaining(author : String) : List<Book>
+        + findBySection(section : CatalogSection) : List<Book>
+        + findTextbooksByGradeLevel(level : int) : List<Book>
+        + findTextbooksBySubject(subject : String) : List<Book>
+    }
+
+    interface LibraryCardRepository <<interface>> {
+        + save(card : LibraryCard) : void
+        + delete(id : String) : void
+        + findById(id : String) : Optional<LibraryCard>
+        + findAll() : List<LibraryCard>
+        + findByCardNumber(num : String) : Optional<LibraryCard>
+        + findByHolderId(personId : String) : Optional<LibraryCard>
+        + findByStatus(status : LibraryCardStatus) : List<LibraryCard>
+        + findWithOverdueLoans() : List<LibraryCard>
+    }
+
+    interface LoanRepository <<interface>> {
+        + save(loan : Loan) : void
+        + findById(id : String) : Optional<Loan>
+        + findAll() : List<Loan>
+        + findByBorrowerId(personId : String) : List<Loan>
+        + findActiveByBorrowerId(personId : String) : List<Loan>
+        + findByBookCopyId(bookCopyId : String) : List<Loan>
+        + findByStatus(status : LoanStatus) : List<Loan>
+        + findOverdue(asOf : LocalDate) : List<Loan>
+    }
+
+    interface PersonRepository <<interface>> {
+        + save(person : Person) : void
+        + delete(id : String) : void
+        + findById(id : String) : Optional<Person>
+        + findAll() : List<Person>
+        + findAllStudents() : List<Student>
+        + findAllTeachers() : List<Teacher>
+        + findAllLibrarians() : List<Librarian>
+        + findAllExternalPersons() : List<ExternalPerson>
+        + findByNameContaining(name : String) : List<Person>
+        + findLibrarianByLogin(login : String) : Optional<Librarian>
+    }
+}
+
+' ═══ IMPLEMENTATIONS (infrastructure layer) ══════════════════════════════════
+
+package "infrastructure.persistence" {
+
+    class InMemoryBookRepository {
+        - store : Map<String, Book>
+        ..
+        + save(book : Book) : void
+        + delete(id : String) : void
+        + findAll() : List<Book>
+        + findByTitleContaining(title : String) : List<Book>
+        + findBySection(section : CatalogSection) : List<Book>
+    }
+
+    class InMemoryLibraryCardRepository {
+        - store : Map<String, LibraryCard>
+        ..
+        + save(card : LibraryCard) : void
+        + findByCardNumber(num : String) : Optional<LibraryCard>
+        + findWithOverdueLoans() : List<LibraryCard>
+    }
+
+    class InMemoryLoanRepository {
+        - store : Map<String, Loan>
+        ..
+        + save(loan : Loan) : void
+        + findOverdue(asOf : LocalDate) : List<Loan>
+        + findActiveByBorrowerId(personId : String) : List<Loan>
+    }
+
+    class InMemoryPersonRepository {
+        - store : Map<String, Person>
+        ..
+        + save(person : Person) : void
+        + findAllStudents() : List<Student>
+        + findLibrarianByLogin(login : String) : Optional<Librarian>
+    }
+}
+
+' ═══ VERTICAL LAYOUT HELPERS ══════════════════════════════════════════════════
+
+BookRepository        -[hidden]d- LibraryCardRepository
+LibraryCardRepository -[hidden]d- LoanRepository
+LoanRepository        -[hidden]d- PersonRepository
+
+InMemoryBookRepository        -[hidden]d- InMemoryLibraryCardRepository
+InMemoryLibraryCardRepository -[hidden]d- InMemoryLoanRepository
+InMemoryLoanRepository        -[hidden]d- InMemoryPersonRepository
+
+' ═══ REALIZATION ══════════════════════════════════════════════════════════════
+
+BookRepository        <|..  InMemoryBookRepository
+LibraryCardRepository <|..  InMemoryLibraryCardRepository
+LoanRepository        <|..  InMemoryLoanRepository
+PersonRepository      <|..  InMemoryPersonRepository
+
+' ═══ NOTES ═══════════════════════════════════════════════════════════════════
+
+note bottom of InMemoryBookRepository
+  Хранит данные в ConcurrentHashMap<String, Book>.
+  В учебном проекте вместо БД.
+  Потокобезопасная реализация.
+end note
+
+note bottom of PersonRepository
+  Принцип инверсии зависимостей:
+  Сервисы зависят от интерфейсов,
+  а не от конкретных реализаций.
+end note
+
+@enduml

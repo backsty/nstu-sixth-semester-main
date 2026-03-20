@@ -1,0 +1,146 @@
+@startuml
+scale 1200 width
+title Диаграмма предметной области: система книговыдачи школьной библиотеки
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam nodesep 40
+skinparam ranksep 50
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam enum {
+    BackgroundColor #FFF8DC
+    BorderColor #B8860B
+}
+skinparam package {
+    BackgroundColor #F0F4FF
+    BorderColor #8888AA
+}
+hide empty members
+
+package "book" {
+  class Book {
+    - id: String
+    - isbn: String
+    - title: String
+    - author: String
+    - section: CatalogSection
+  }
+
+  class BookCopy {
+    - id: String
+    - inventoryNumber: String
+    - status: BookCopyStatus
+  }
+
+  enum CatalogSection {
+    GENERAL
+    MATHEMATICS
+    PHYSICS
+    HISTORY
+    LANGUAGE
+    TEXTBOOK
+  }
+
+  enum BookCopyStatus {
+    AVAILABLE
+    ISSUED
+    RESERVED
+    REPAIR
+    WRITTEN_OFF
+  }
+
+  Book "1" *-- "0..*" BookCopy : copies
+  Book --> CatalogSection : section
+  BookCopy --> BookCopyStatus : status
+}
+
+package "person" {
+  abstract class Person {
+    - id: String
+    - fullName: String
+  }
+
+  class Student {
+    - admissionYear: int
+  }
+  class Teacher {
+    - position: String
+  }
+  class Librarian
+  class ExternalPerson {
+    - documentId: String
+  }
+
+  Person <|-- Student
+  Person <|-- Teacher
+  Person <|-- Librarian
+  Person <|-- ExternalPerson
+}
+
+package "lending" {
+  class LibraryCard {
+    - id: String
+    - cardNumber: String
+    - status: LibraryCardStatus
+  }
+
+  class Loan {
+    - id: String
+    - issueDate: LocalDate
+    - dueDate: LocalDate
+    - status: LoanStatus
+  }
+
+  class LoanHistoryEntry {
+    - time: LocalDateTime
+    - message: String
+  }
+
+  enum LoanStatus {
+    ACTIVE
+    OVERDUE
+    RETURNED
+    LOST
+  }
+
+  enum LibraryCardStatus {
+    ACTIVE
+    BLOCKED
+    EXPIRED
+    CANCELLED
+  }
+
+  LibraryCard "1" *-- "0..*" Loan : loans
+  Loan "1" *-- "0..*" LoanHistoryEntry : history
+  Loan --> LoanStatus : status
+  LibraryCard --> LibraryCardStatus : status
+}
+
+package "education" {
+  class Subject {
+    - name: String
+  }
+  class SchoolClass {
+    - gradeNumber: int
+    - letter: String
+  }
+  class TextbookSet {
+    - academicYear: int
+  }
+
+  SchoolClass "1" o-- "0..*" Student : students
+  Teacher "1" o-- "0..*" Subject : teaches
+  TextbookSet --> SchoolClass : forClass
+  TextbookSet "1" o-- "0..*" Book : textbooks
+}
+
+' Межпакетные связи
+LibraryCard --> Person : owner
+Loan --> BookCopy : copy
+
+@enduml

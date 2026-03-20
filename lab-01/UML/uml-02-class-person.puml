@@ -1,0 +1,133 @@
+@startuml
+scale 1050 width
+title Лаб. работа №1 — Диаграмма классов 2/7\nДоменная модель: Иерархия участников (Person)
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontSize 16
+skinparam titleFontSize 20
+skinparam noteFontSize 15
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+hide empty members
+
+' ═══ PERSON ══════════════════════════════════════════════════════════════════
+
+package "domain.model.person" {
+
+    abstract class Person {
+        - id          : String
+        - firstName   : String
+        - lastName    : String
+        - patronymic  : String
+        - phone       : String
+        - email       : String
+        ..
+        + getFullName() : String
+        + getShortName() : String
+    }
+
+    together {
+        class Student {
+            - schoolClass   : SchoolClass
+            - admissionYear : int
+            ..
+            + getDisplayInfo() : String
+        }
+
+        class Teacher {
+            - position : String
+            - subjects : List<Subject>
+            ..
+            + addSubject(s : Subject) : void
+            + removeSubject(s : Subject) : void
+            + getDisplayInfo() : String
+        }
+
+        class Librarian {
+            - login        : String
+            - passwordHash : String
+            - admin        : boolean
+            ..
+            + getDisplayInfo() : String
+        }
+
+        class ExternalPerson {
+            - organisation : String
+            - documentId   : String
+            ..
+            + getDisplayInfo() : String
+        }
+    }
+}
+
+' ═══ STUBS (other packages) ══════════════════════════════════════════════════
+
+package "domain.model.education <<extern>>" {
+    class SchoolClass <<extern>> {
+        + getDisplayName() : String
+    }
+    class Subject <<extern>> {
+        - name : String
+    }
+}
+
+' ═══ LAYOUT HELPERS: subclasses in a horizontal row ═════════════════════════
+
+Student     -[hidden]-> Teacher
+Teacher     -[hidden]-> Librarian
+Librarian   -[hidden]-> ExternalPerson
+
+' ═══ RELATIONS ═══════════════════════════════════════════════════════════════
+
+' Generalization (Наследование)
+Person <|-- Student
+Person <|-- Teacher
+Person <|-- Librarian
+Person <|-- ExternalPerson
+
+' Association — Student learns in a class
+Student  -->  SchoolClass             : schoolClass
+
+' Aggregation — Teacher teaches subjects
+Teacher "1" o-- "0..*" Subject        : subjects
+
+' Bidirectional — SchoolClass ↔ Teacher and ↔ Students
+SchoolClass  -->  Teacher             : classTeacher
+SchoolClass "1" o-- "0..*" Student   : students
+
+' ═══ NOTES ═══════════════════════════════════════════════════════════════════
+
+note bottom of Person
+  Базовый абстрактный класс
+  для всех участников системы.
+  Идентификатор присваивается
+  автоматически (UUID).
+end note
+
+note bottom of Librarian
+  passwordHash — хранится только
+  хэш пароля, не открытый текст.
+  admin = true → расширенные права
+  (списание книг, настройки).
+end note
+
+note bottom of ExternalPerson
+  Читатель, не являющийся
+  учеником или сотрудником школы:
+  родитель, выпускник,
+  житель района.
+end note
+
+@enduml

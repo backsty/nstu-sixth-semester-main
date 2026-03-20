@@ -1,0 +1,1084 @@
+@startuml
+scale 2048 width
+title Лабораторная работа №1. Система книговыдачи школьной библиотеки с QR-кодами\nЧасть 1: Доменная модель и репозитории
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam interface {
+    BackgroundColor #E8F8E8
+    BorderColor #2A7A2A
+}
+skinparam enum {
+    BackgroundColor #FFF8DC
+    BorderColor #B8860B
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+hide empty members
+
+' ═══════════════════ BOOK ═══════════════════════════════════════════════════
+
+package "domain.model.book" {
+
+    enum CatalogSection {
+        GENERAL        : Общий отдел
+        MATHEMATICS    : Математика
+        PHYSICS        : Физика
+        CHEMISTRY      : Химия
+        BIOLOGY        : Биология
+        GEOGRAPHY      : География
+        HISTORY        : История
+        LANGUAGE       : Русский язык и литература
+        FOREIGN_LANGUAGE : Иностранные языки
+        LITERATURE     : Художественная литература
+        TECHNOLOGY     : Технология
+        ARTS           : Искусство
+        SPORTS         : Физическая культура
+        TEXTBOOK       : Учебники и учебные пособия
+    }
+
+    enum BookCopyStatus {
+        AVAILABLE   : Доступен
+        ISSUED      : Выдан
+        RESERVED    : Зарезервирован
+        REPAIR      : На ремонте
+        WRITTEN_OFF : Списан
+    }
+
+    class Book {
+        - id          : String
+        - isbn        : String
+        - title       : String
+        - author      : String
+        - publisher   : String
+        - publishYear : int
+        - subject     : String
+        - gradeLevel  : int
+        - section     : CatalogSection
+        - copies      : List<BookCopy>
+        ..
+        + addCopy(copy : BookCopy) : void
+        + removeCopy(copy : BookCopy) : void
+        + getAvailableCopiesCount() : long
+        + getTotalCopiesCount() : int
+        + isTextbook() : boolean
+        + getDisplayInfo() : String
+    }
+
+    class BookCopy {
+        - id              : String
+        - inventoryNumber : String
+        - book            : Book
+        - status          : BookCopyStatus
+        - qrCode          : QrCode
+        - notes           : String
+        ..
+        + isAvailable() : boolean
+        + getDisplayInfo() : String
+    }
+}
+
+' ═══════════════════ EDUCATION ══════════════════════════════════════════════
+
+package "domain.model.education" {
+
+    class Subject {
+        - id          : String
+        - name        : String
+        - description : String
+    }
+
+    class SchoolClass {
+        - id           : String
+        - gradeNumber  : int
+        - letter       : String
+        - classTeacher : Teacher
+        - students     : List<Student>
+        ..
+        + getDisplayName() : String
+        + addStudent(student : Student) : void
+        + removeStudent(student : Student) : void
+        + getStudentCount() : int
+    }
+
+    class TextbookSet {
+        - id           : String
+        - schoolClass  : SchoolClass
+        - academicYear : int
+        - textbooks    : List<Book>
+        ..
+        + addTextbook(book : Book) : void
+        + removeTextbook(book : Book) : void
+        + getDisplayName() : String
+        + getTextbookCount() : int
+    }
+}
+
+' ═══════════════════ PERSON ══════════════════════════════════════════════════
+
+package "domain.model.person" {
+
+    abstract class Person {
+        - id          : String
+        - firstName   : String
+        - lastName    : String
+        - patronymic  : String
+        - phone       : String
+        - email       : String
+        ..
+        + getFullName() : String
+        + getShortName() : String
+    }
+
+    together {
+        class Student {
+            - schoolClass   : SchoolClass
+            - admissionYear : int
+            ..
+            + getDisplayInfo() : String
+        }
+
+        class Teacher {
+            - position : String
+            - subjects : List<Subject>
+            ..
+            + addSubject(subject : Subject) : void
+            + removeSubject(subject : Subject) : void
+            + getDisplayInfo() : String
+        }
+
+        class Librarian {
+            - login        : String
+            - passwordHash : String
+            - admin        : boolean
+            ..
+            + getDisplayInfo() : String
+        }
+
+        class ExternalPerson {
+            - organisation : String
+            - documentId   : String
+            ..
+            + getDisplayInfo() : String
+        }
+    }
+}
+
+' ═══════════════════ LENDING ════════════════════════════════════════════════
+
+package "domain.model.lending" {
+
+    enum LoanStatus {
+        ACTIVE   : Активен
+        OVERDUE  : Просрочен
+        RETURNED : Возвращена
+        LOST     : Утеряна
+    }
+
+    enum LibraryCardStatus {
+        ACTIVE    : Действует
+        BLOCKED   : Заблокирован
+        EXPIRED   : Истёк
+        CANCELLED : Аннулирован
+    }
+
+    class LoanHistoryEntry <<record>> {
+        + timestamp : LocalDateTime
+        + status    : LoanStatus
+        + note      : String
+    }
+
+    class Loan {
+        - id           : String
+        - bookCopy     : BookCopy
+        - borrower     : Person
+        - issuedDate   : LocalDate
+        - dueDate      : LocalDate
+        - returnedDate : LocalDate
+        - status       : LoanStatus
+        - history      : List<LoanHistoryEntry>
+        ..
+        + returnBook(returnDate : LocalDate) : void
+        + extend(newDueDate : LocalDate) : void
+        + markOverdue() : void
+        + markLost() : void
+        + isOverdue() : boolean
+        + getOverdueDays() : long
+    }
+
+    class LibraryCard {
+        - id          : String
+        - cardNumber  : String
+        - holder      : Person
+        - issuedDate  : LocalDate
+        - expiryDate  : LocalDate
+        - status      : LibraryCardStatus
+        - qrCode      : QrCode
+        - loanHistory : List<Loan>
+        ..
+        + addLoan(loan : Loan) : void
+        + getActiveLoans() : List<Loan>
+        + hasOverdueLoans() : boolean
+        + getBooksOnHandCount() : int
+        + isExpired() : boolean
+        + isBlocked() : boolean
+        + renew() : void
+    }
+}
+
+' ═══════════════════ QR ══════════════════════════════════════════════════════
+
+package "domain.model.qr" {
+
+    enum QrCodeType {
+        LIBRARY_CARD : Читательский билет
+        BOOK_COPY    : Экземпляр книги
+    }
+
+    class QrCode {
+        - id          : String
+        - payload     : String
+        - type        : QrCodeType
+        - entityId    : String
+        - generatedAt : LocalDateTime
+        - imageData   : byte[]
+    }
+}
+
+' ═══════════════════ REPOSITORY INTERFACES ═══════════════════════════════════
+
+package "domain.repository" {
+
+    interface BookRepository <<interface>> {
+        + save(book : Book) : void
+        + delete(id : String) : void
+        + findById(id : String) : Optional<Book>
+        + findByIsbn(isbn : String) : Optional<Book>
+        + findAll() : List<Book>
+        + findByTitleContaining(title : String) : List<Book>
+        + findByAuthorContaining(author : String) : List<Book>
+        + findBySection(section : CatalogSection) : List<Book>
+        + findTextbooksByGradeLevel(level : int) : List<Book>
+        + findTextbooksBySubject(subject : String) : List<Book>
+    }
+
+    interface LibraryCardRepository <<interface>> {
+        + save(card : LibraryCard) : void
+        + delete(id : String) : void
+        + findById(id : String) : Optional<LibraryCard>
+        + findAll() : List<LibraryCard>
+        + findByCardNumber(number : String) : Optional<LibraryCard>
+        + findByHolderId(personId : String) : Optional<LibraryCard>
+        + findByStatus(status : LibraryCardStatus) : List<LibraryCard>
+        + findWithOverdueLoans() : List<LibraryCard>
+    }
+
+    interface LoanRepository <<interface>> {
+        + save(loan : Loan) : void
+        + findById(id : String) : Optional<Loan>
+        + findAll() : List<Loan>
+        + findByBorrowerId(personId : String) : List<Loan>
+        + findActiveByBorrowerId(personId : String) : List<Loan>
+        + findByBookCopyId(bookCopyId : String) : List<Loan>
+        + findByStatus(status : LoanStatus) : List<Loan>
+        + findOverdue(asOf : LocalDate) : List<Loan>
+    }
+
+    interface PersonRepository <<interface>> {
+        + save(person : Person) : void
+        + delete(id : String) : void
+        + findById(id : String) : Optional<Person>
+        + findAll() : List<Person>
+        + findAllStudents() : List<Student>
+        + findAllTeachers() : List<Teacher>
+        + findAllLibrarians() : List<Librarian>
+        + findAllExternalPersons() : List<ExternalPerson>
+        + findByNameContaining(name : String) : List<Person>
+        + findLibrarianByLogin(login : String) : Optional<Librarian>
+    }
+}
+
+' ════════════════════ RELATIONSHIPS ══════════════════════════════════════════
+
+' Принудительное горизонтальное расположение — без этого стрелки наслаиваются
+Student -[hidden]-> Teacher
+Teacher -[hidden]-> Librarian
+Librarian -[hidden]-> ExternalPerson
+
+' Generalization (Наследование) — иерархия Person
+Person <|-- Student        : Generalization
+Person <|-- Teacher        : Generalization
+Person <|-- Librarian      : Generalization
+Person <|-- ExternalPerson : Generalization
+
+' Composition (Композиция) — Book содержит копии
+Book "1" *-- "0..*" BookCopy : copies
+
+' Association (Ассоциация) — Book
+Book     -->  CatalogSection  : section
+BookCopy -->  BookCopyStatus  : status
+BookCopy -->  Book            : book
+BookCopy -->  QrCode          : qrCode
+
+' Association (Ассоциация) — Education
+Student        -->   SchoolClass  : schoolClass
+SchoolClass "1" o-- "0..*" Student : students
+SchoolClass    -->   Teacher      : classTeacher
+Teacher    "1" o-- "0..*" Subject  : subjects
+TextbookSet    -->   SchoolClass  : schoolClass
+TextbookSet "1" o-- "0..*" Book   : textbooks
+
+' Composition (Композиция) — Lending
+LibraryCard "1" *-- "0..*" Loan             : loanHistory
+Loan        "1" *-- "0..*" LoanHistoryEntry : history
+
+' Association (Ассоциация) — Lending
+LibraryCard -->  Person            : holder
+LibraryCard -->  LibraryCardStatus : status
+LibraryCard -->  QrCode            : qrCode
+Loan        -->  LoanStatus        : status
+Loan        -->  BookCopy          : bookCopy
+Loan        -->  Person            : borrower
+LoanHistoryEntry --> LoanStatus    : status
+
+' Association (Ассоциация) — QrCode
+QrCode --> QrCodeType : type
+
+' ════════════════════ NOTES ══════════════════════════════════════════════════
+
+note right of LibraryCard
+  Жизненный цикл статуса:
+  ACTIVE → BLOCKED (просрочка)
+  ACTIVE → EXPIRED (срок истёк)
+  BLOCKED → ACTIVE (разблокирован)
+  EXPIRED → ACTIVE (продлён)
+  ACTIVE/BLOCKED → CANCELLED
+end note
+
+note right of Loan
+  Жизненный цикл статуса:
+  ACTIVE → RETURNED
+  ACTIVE → OVERDUE
+  OVERDUE → RETURNED
+  ACTIVE/OVERDUE → LOST
+end note
+
+note bottom of BookCopy
+  Инвентарный номер — уникальный
+  идентификатор физического
+  экземпляра в фонде библиотеки
+end note
+
+@enduml
+
+
+@startuml
+scale 2048 width
+left to right direction
+title Лабораторная работа №1. Система книговыдачи школьной библиотеки с QR-кодами\nЧасть 2: Сервисы, инфраструктура и представление
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam interface {
+    BackgroundColor #E8F8E8
+    BorderColor #2A7A2A
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+hide empty members
+
+' ═══════════════════ APPLICATION SERVICES ════════════════════════════════════
+
+package "application.service" {
+
+    interface NotificationService <<interface>> {
+        + sendOverdueNotification(loan : Loan) : void
+    }
+
+    class LendingService {
+        - {static} DEFAULT_LOAN_DAYS : int = 14
+        - {static} MAX_ACTIVE_LOANS  : int = 5
+        - loanRepository      : LoanRepository
+        - cardRepository      : LibraryCardRepository
+        - notificationService : NotificationService
+        ..
+        + issueCopy(copy : BookCopy, card : LibraryCard, days : int) : Loan
+        + returnCopy(loan : Loan) : void
+        + extendLoan(loan : Loan, additionalDays : int) : void
+        + processOverdueLoans() : List<Loan>
+        + issueLibraryCard(person : Person, cardNumber : String) : LibraryCard
+        + renewLibraryCard(card : LibraryCard) : void
+        + renewLibraryCard(card : LibraryCard, newExpiry : LocalDate) : void
+        + markLost(loan : Loan) : void
+        + cancelLibraryCard(card : LibraryCard) : void
+        + unblockCard(card : LibraryCard) : void
+    }
+
+    class QrCodeService {
+        - generator : QrCodeGenerator
+        ..
+        + generateForLibraryCard(card : LibraryCard) : QrCode
+        + generateForBookCopy(copy : BookCopy) : QrCode
+        + decode(imageData : byte[]) : String
+        + detectType(payload : String) : QrCodeType
+        + extractEntityId(payload : String) : String
+    }
+}
+
+' ═══════════════════ INFRASTRUCTURE ══════════════════════════════════════════
+
+package "infrastructure.qr" {
+
+    interface QrCodeGenerator <<interface>> {
+        + generate(payload : String) : byte[]
+        + decode(imageData : byte[]) : String
+    }
+
+    class ZxingQrCodeGenerator {
+        - {static} SIZE : int = 300
+        ..
+        + generate(payload : String) : byte[]
+        + decode(imageData : byte[]) : String
+    }
+
+    class QrCodeException {
+        + QrCodeException(message : String)
+        + QrCodeException(message : String, cause : Throwable)
+    }
+}
+
+package "infrastructure.notification" {
+
+    class ConsoleNotificationService {
+        + sendOverdueNotification(loan : Loan) : void
+    }
+}
+
+package "infrastructure.persistence" {
+
+    class InMemoryBookRepository {
+        - store : Map<String, Book>
+        ..
+        + save(book : Book) : void
+        + delete(id : String) : void
+        + findAll() : List<Book>
+    }
+
+    class InMemoryLibraryCardRepository {
+        - store : Map<String, LibraryCard>
+        ..
+        + save(card : LibraryCard) : void
+        + findByCardNumber(num : String) : Optional<LibraryCard>
+    }
+
+    class InMemoryLoanRepository {
+        - store : Map<String, Loan>
+        ..
+        + save(loan : Loan) : void
+        + findOverdue(asOf : LocalDate) : List<Loan>
+    }
+
+    class InMemoryPersonRepository {
+        - store : Map<String, Person>
+        ..
+        + save(person : Person) : void
+        + findAllStudents() : List<Student>
+    }
+}
+
+' ═══════════════════ PRESENTATION — CONTROLLER ═══════════════════════════════
+
+package "presentation.controller" {
+
+    class AppContext <<service locator>> {
+        - {static} instance     : AppContext
+        - bookRepository        : BookRepository
+        - loanRepository        : LoanRepository
+        - cardRepository        : LibraryCardRepository
+        - personRepository      : PersonRepository
+        - qrCodeService         : QrCodeService
+        - notificationService   : NotificationService
+        - lendingService        : LendingService
+        ..
+        + {static} getInstance() : AppContext
+        + getBookRepository() : BookRepository
+        + getLoanRepository() : LoanRepository
+        + getCardRepository() : LibraryCardRepository
+        + getPersonRepository() : PersonRepository
+        + getLendingService() : LendingService
+        + getQrCodeService() : QrCodeService
+    }
+
+    class MainController <<controller>> {
+        + showBookCatalog() : void
+        + showLoanIssue() : void
+        + showOverdue() : void
+        + showLibraryCards() : void
+        + showTextbookSets() : void
+        + showReaderForm() : void
+    }
+
+    class BookCatalogController <<controller>> {
+        - bookRepository : BookRepository
+        ..
+        + onSearch() : void
+        + onClearSearch() : void
+        + onAddBook() : void
+        + onEditBook() : void
+        + onDeleteBook() : void
+        + onAddCopy() : void
+        + onDeleteCopy() : void
+    }
+
+    class LibraryCardController <<controller>> {
+        - cardRepository   : LibraryCardRepository
+        - personRepository : PersonRepository
+        - lendingService   : LendingService
+        - qrCodeService    : QrCodeService
+        ..
+        + onSearch() : void
+        + onCreateCard() : void
+        + onRenewSelected() : void
+        + onAddPerson() : void
+        + onCancelSelected() : void
+        + onUnblockSelected() : void
+        + onShowQr() : void
+    }
+
+    class LoanController <<controller>> {
+        - lendingService  : LendingService
+        - cardRepository  : LibraryCardRepository
+        - bookRepository  : BookRepository
+        ..
+        + onFindCard() : void
+        + onFindBook() : void
+        + onIssue() : void
+        + onFindReturn() : void
+        + onReturn() : void
+        + onExtendLoan() : void
+    }
+
+    class OverdueController <<controller>> {
+        - lendingService : LendingService
+        - loanRepository : LoanRepository
+        ..
+        + onRefresh() : void
+        + onProcessOverdue() : void
+        + onReturnSelected() : void
+        + onMarkLost() : void
+    }
+
+    class ReaderFormController <<controller>> {
+        - cardRepository : LibraryCardRepository
+        ..
+        + onFindCard() : void
+    }
+
+    class TextbookSetController <<controller>> {
+        - bookRepository : BookRepository
+        ..
+        + onFilterByClass() : void
+        + onClearFilter() : void
+    }
+}
+
+' ═══════════════════ PRESENTATION — DIALOGS ══════════════════════════════════
+
+package "presentation.ui" {
+
+    class BookFormDialog <<dialog>> {
+        + BookFormDialog(existing : Book)
+    }
+
+    class PersonFormDialog <<dialog>> {
+        + PersonFormDialog(classes : List<SchoolClass>)
+    }
+
+    class AddCopyDialog <<dialog>> {
+        - notes : String
+        ..
+        + AddCopyDialog(book : Book)
+        + getNotes() : String
+    }
+
+    class RenewCardDialog <<dialog>> {
+        + RenewCardDialog(card : LibraryCard)
+    }
+
+    class ExtendLoanDialog <<dialog>> {
+        + ExtendLoanDialog(loan : Loan)
+    }
+
+    class ConfirmDialog <<dialog>> {
+        + ConfirmDialog(title : String, message : String)
+    }
+
+    class QrCodeDialog <<dialog>> {
+        + QrCodeDialog(qrCode : QrCode, subtitle : String)
+    }
+
+    class BookCopyCell <<ui component>> {
+    }
+}
+
+' ═══════════════════ PRESENTATION — UTILITIES ════════════════════════════════
+
+package "presentation.util" {
+
+    class AlertHelper <<utility>> {
+        + {static} showInfo(title : String, message : String) : void
+        + {static} showSuccess(message : String) : void
+        + {static} showWarning(title : String, message : String) : void
+        + {static} showError(title : String, message : String) : void
+        + {static} showConfirm(title : String, message : String) : Optional<Boolean>
+    }
+
+    class DialogHelper <<utility>> {
+        - {static} SIDEBAR_WIDTH : double = 232.0
+        ..
+        + {static} centerOnContent(dialog : Dialog<?>) : void
+        + {static} setDialogHeader(dialog, icon, color, size, title) : void
+        + {static} clearDialogHeader(dialog : Dialog<?>) : void
+        + {static} alignButtons(pane : DialogPane) : void
+    }
+
+    class DateFormatter <<utility>> {
+        + {static} formatFull(date : LocalDate) : String
+        + {static} formatShort(date : LocalDate) : String
+        + {static} formatDueDate(dueDate, returnedDate) : String
+    }
+
+    class StatusStyleMapper <<utility>> {
+        + {static} toCssClass(status : LoanStatus) : String
+        + {static} toHexColor(status : LoanStatus) : String
+        + {static} toCssClass(status : BookCopyStatus) : String
+        + {static} toHexColor(status : BookCopyStatus) : String
+        + {static} toCardCssClass(status : LibraryCardStatus) : String
+    }
+}
+
+' ═══════════════════ BOOTSTRAP ════════════════════════════════════════════════
+
+class Main {
+    + {static} main(args : String[]) : void
+}
+
+class App {
+    - {static} PREF_W : double = 1420
+    - {static} PREF_H : double = 850
+    ..
+    + start(stage : Stage) : void
+    - preloadIkonliFonts() : void
+    - openMain(stage : Stage) : void
+}
+
+class DataInitializer {
+    - ctx : AppContext
+    ..
+    + initialize(onProgress : Consumer<Double>) : void
+}
+
+' ════════════════════ RELATIONSHIPS ══════════════════════════════════════════
+
+' Realization (Реализация) — интерфейсы
+ZxingQrCodeGenerator          ..|> QrCodeGenerator
+ConsoleNotificationService    ..|> NotificationService
+InMemoryBookRepository        ..|> BookRepository
+InMemoryLibraryCardRepository ..|> LibraryCardRepository
+InMemoryLoanRepository        ..|> LoanRepository
+InMemoryPersonRepository      ..|> PersonRepository
+
+' Generalization (Наследование)
+QrCodeException --|> RuntimeException
+
+' Association (Ассоциация) — LendingService зависит от репозиториев
+LendingService --> LoanRepository        : loanRepository
+LendingService --> LibraryCardRepository : cardRepository
+LendingService --> NotificationService   : notificationService
+
+' Association (Ассоциация) — QrCodeService зависит от генератора
+QrCodeService --> QrCodeGenerator : generator
+
+' Composition (Композиция) — AppContext владеет всеми сервисами
+AppContext *-- BookRepository        : bookRepository
+AppContext *-- LoanRepository        : loanRepository
+AppContext *-- LibraryCardRepository : cardRepository
+AppContext *-- PersonRepository      : personRepository
+AppContext *-- LendingService        : lendingService
+AppContext *-- QrCodeService         : qrCodeService
+AppContext *-- NotificationService   : notificationService
+
+' Dependency (Зависимость) — AppContext создаёт реализации
+AppContext ..> InMemoryBookRepository        : creates
+AppContext ..> InMemoryLoanRepository        : creates
+AppContext ..> InMemoryLibraryCardRepository : creates
+AppContext ..> InMemoryPersonRepository      : creates
+AppContext ..> ZxingQrCodeGenerator          : creates
+AppContext ..> ConsoleNotificationService    : creates
+
+' Dependency (Зависимость) — Controllers обращаются к AppContext
+BookCatalogController ..> AppContext : getInstance()
+LibraryCardController ..> AppContext : getInstance()
+LoanController        ..> AppContext : getInstance()
+OverdueController     ..> AppContext : getInstance()
+ReaderFormController  ..> AppContext : getInstance()
+TextbookSetController ..> AppContext : getInstance()
+
+' Association (Ассоциация) — Controllers используют сервисы
+BookCatalogController --> BookRepository
+LibraryCardController --> LibraryCardRepository
+LibraryCardController --> PersonRepository
+LibraryCardController --> LendingService
+LibraryCardController --> QrCodeService
+LoanController        --> LendingService
+LoanController        --> LibraryCardRepository
+LoanController        --> BookRepository
+OverdueController     --> LendingService
+OverdueController     --> LoanRepository
+ReaderFormController  --> LibraryCardRepository
+TextbookSetController --> BookRepository
+
+' Dependency (Зависимость) — Controllers открывают диалоги
+BookCatalogController ..> BookFormDialog   : opens
+BookCatalogController ..> AddCopyDialog    : opens
+BookCatalogController ..> ConfirmDialog    : opens
+LibraryCardController ..> PersonFormDialog : opens
+LibraryCardController ..> RenewCardDialog  : opens
+LibraryCardController ..> QrCodeDialog     : opens
+LibraryCardController ..> ConfirmDialog    : opens
+LoanController        ..> ExtendLoanDialog : opens
+LoanController        ..> ConfirmDialog    : opens
+OverdueController     ..> ConfirmDialog    : opens
+
+' Dependency (Зависимость) — Dialogs используют DialogHelper
+BookFormDialog   ..> DialogHelper
+PersonFormDialog ..> DialogHelper
+AddCopyDialog    ..> DialogHelper
+RenewCardDialog  ..> DialogHelper
+ExtendLoanDialog ..> DialogHelper
+ConfirmDialog    ..> DialogHelper
+QrCodeDialog     ..> DialogHelper
+AlertHelper      ..> DialogHelper
+
+' Dependency (Зависимость) — Controllers используют утилиты
+BookCatalogController ..> AlertHelper
+LibraryCardController ..> AlertHelper
+LoanController        ..> AlertHelper
+OverdueController     ..> AlertHelper
+ReaderFormController  ..> AlertHelper
+MainController        ..> AlertHelper
+
+' Bootstrap — запуск приложения
+Main            ..> App             : launch()
+App             ..> AppContext       : initializes
+App             ..> DataInitializer : fills demo data
+App             ..> MainController  : loads main window
+DataInitializer ..> AppContext       : uses
+
+' ════════════════════ NOTES ═══════════════════════════════════════════════════
+
+note right of AppContext
+  Service Locator Pattern:
+  Единственный экземпляр (Singleton),
+  создаёт и хранит все сервисы
+  и репозитории приложения.
+  Инициализируется в App до открытия
+  главного окна.
+end note
+
+note right of LendingService
+  Бизнес-правила выдачи:
+  — Лимит книг на руках: 5 шт.
+  — Срок по умолчанию: 14 дней
+  — Проверка статуса билета
+  — Проверка доступности экземпляра
+  — Автоблокировка при просрочке
+end note
+
+note bottom of DialogHelper
+  Centralized Dialog Utility:
+  — Центрирование в контентной
+    области (без sidebar 232px)
+  — Подключение Ikonli CSS к Scene
+  — Anti-flicker: opacity 0 → 1
+  — Нативная иконка окна
+end note
+
+note right of QrCodeService
+  Payload формат для билета:
+  {"type":"LIBRARY_CARD","id":"...","cardNumber":"001"}
+  Payload формат для экземпляра:
+  {"type":"BOOK_COPY","id":"...","inv":"А8-001","isbn":"978-..."}
+end note
+
+interface BookRepository <<interface>>
+interface LibraryCardRepository <<interface>>
+interface LoanRepository <<interface>>
+interface PersonRepository <<interface>>
+
+@enduml
+
+
+' ══════════════════════════════════════════════════════════════════════════════
+' ЧАСТЬ 3. ДИАГРАММА СОСТОЯНИЙ — Абонемент (Loan)
+' ══════════════════════════════════════════════════════════════════════════════
+
+@startuml
+scale 1600 width
+title Лабораторная работа N1. Диаграмма состояний — Абонемент (Loan)
+
+skinparam shadowing false
+skinparam state {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    ArrowColor #333333
+    StartColor #1d7a1d
+    EndColor #333333
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+
+[*] --> ACTIVE : issueCopy()
+
+ACTIVE  --> OVERDUE  : [dueDate < сегодня]
+ACTIVE  --> RETURNED : returnCopy()
+ACTIVE  --> LOST     : markLost()
+ACTIVE  --> ACTIVE   : extendLoan()
+OVERDUE --> RETURNED : returnCopy()
+OVERDUE --> LOST     : markLost()
+
+RETURNED --> [*]
+LOST     --> [*]
+
+note right of OVERDUE
+  При переходе -> OVERDUE:
+  NotificationService.sendOverdueNotification()
+  LibraryCard переходит в BLOCKED
+end note
+
+note right of ACTIVE
+  Ограничения создания абонемента:
+  - Статус билета = ACTIVE
+  - Статус экземпляра = AVAILABLE
+  - Активных абонементов < 5
+  - Срок по умолчанию: 14 дней
+end note
+
+note left of RETURNED
+  ACTIVE -> RETURNED: возврат в срок
+  OVERDUE -> RETURNED: возврат с просрочкой
+  История хранится в List<LoanHistoryEntry>
+end note
+
+@enduml
+
+
+' ══════════════════════════════════════════════════════════════════════════════
+' ЧАСТЬ 4. ДИАГРАММА СОСТОЯНИЙ — Читательский билет (LibraryCard)
+' ══════════════════════════════════════════════════════════════════════════════
+
+@startuml
+scale 1600 width
+title Лабораторная работа N1. Диаграмма состояний — Читательский билет (LibraryCard)
+
+skinparam shadowing false
+skinparam state {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    ArrowColor #333333
+    StartColor #1d7a1d
+    EndColor #333333
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+
+[*] --> ACTIVE : issueLibraryCard()
+
+ACTIVE    --> BLOCKED   : [hasOverdueLoans()]
+ACTIVE    --> EXPIRED   : [expiryDate < сегодня]
+ACTIVE    --> CANCELLED : cancelLibraryCard()
+BLOCKED   --> ACTIVE    : unblockCard()
+BLOCKED   --> CANCELLED : cancelLibraryCard()
+EXPIRED   --> ACTIVE    : renewLibraryCard()
+EXPIRED   --> CANCELLED : cancelLibraryCard()
+
+CANCELLED --> [*]
+
+note right of ACTIVE
+  Срок действия: 1 год от issueDate
+  При оформлении генерируется QR-код
+  Максимум одновременно: 5 книг
+end note
+
+note right of BLOCKED
+  Снятие блокировки:
+  только вручную через unblockCard()
+  после возврата всех просроченных книг
+end note
+
+note bottom of EXPIRED
+  Переход в EXPIRED — автоматически
+  при проверке expiryDate < сегодня
+  Продление: renewLibraryCard()
+  переводит обратно в ACTIVE
+end note
+
+@enduml
+
+
+' ══════════════════════════════════════════════════════════════════════════════
+' ЧАСТЬ 5. ДИАГРАММА СОСТОЯНИЙ — Экземпляр книги (BookCopy)
+' ══════════════════════════════════════════════════════════════════════════════
+
+@startuml
+scale 1600 width
+title Лабораторная работа N1. Диаграмма состояний — Экземпляр книги (BookCopy)
+
+skinparam shadowing false
+skinparam state {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    ArrowColor #333333
+    StartColor #1d7a1d
+    EndColor #333333
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+
+[*] --> AVAILABLE : new BookCopy()
+
+AVAILABLE   --> ISSUED      : issueCopy()
+AVAILABLE   --> REPAIR      : [отправлен на ремонт]
+AVAILABLE   --> WRITTEN_OFF : [акт списания]
+ISSUED      --> AVAILABLE   : returnCopy()
+ISSUED      --> WRITTEN_OFF : markLost()
+REPAIR      --> AVAILABLE   : [отремонтирован]
+REPAIR      --> WRITTEN_OFF : [не подлежит ремонту]
+
+WRITTEN_OFF --> [*]
+
+note right of ISSUED
+  Переход ISSUED -> AVAILABLE:
+  Loan.status = RETURNED
+  BookCopy.status = AVAILABLE
+  Выполняется атомарно в LendingService
+end note
+
+note bottom of WRITTEN_OFF
+  После списания экземпляр
+  остаётся в системе как архивная запись,
+  но недоступен для выдачи
+end note
+
+@enduml
+
+
+' ══════════════════════════════════════════════════════════════════════════════
+' ЧАСТЬ 6. ДИАГРАММА ДЕЯТЕЛЬНОСТИ — Выдача книги на абонемент
+' ══════════════════════════════════════════════════════════════════════════════
+
+@startuml
+scale 1800 width
+title Диаграмма деятельности: Выдача книги читателю на абонемент
+
+skinparam shadowing false
+skinparam activityBorderColor #555555
+skinparam activityBackgroundColor #FAFAFA
+skinparam activityArrowColor #333333
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+
+|#D0DAFC| Библиотекарь |
+start
+:Ввести номер читательского билета;
+
+|#E8F8E8| Система |
+:Найти LibraryCard по номеру;
+
+if (Билет найден?) then (да)
+else (нет)
+    :Показать ошибку:
+    Читательский билет не найден;
+    stop
+endif
+
+if (Статус билета = ACTIVE?) then (да)
+else (нет)
+    :Показать ошибку:
+    Билет заблокирован или просрочен;
+    stop
+endif
+
+if (Активных абонементов < 5?) then (да)
+else (нет)
+    :Показать ошибку:
+    Превышен лимит — 5 книг на руках;
+    stop
+endif
+
+|Библиотекарь|
+:Ввести инвентарный номер
+экземпляра книги;
+
+|Система|
+:Найти BookCopy по инвентарному номеру;
+
+if (Экземпляр найден?) then (да)
+else (нет)
+    :Показать ошибку:
+    Экземпляр не найден;
+    stop
+endif
+
+if (Статус BookCopy = AVAILABLE?) then (да)
+else (нет)
+    :Показать ошибку:
+    Экземпляр недоступен (выдан / ремонт);
+    stop
+endif
+
+|Библиотекарь|
+:Подтвердить выдачу (срок — 14 дней);
+
+|Система|
+:LendingService.issueCopy():
+создать Loan (статус ACTIVE)
+dueDate = сегодня + 14 дней
+BookCopy.status = ISSUED
+добавить Loan в LibraryCard.loanHistory
+сохранить в LoanRepository;
+
+:Показать подтверждение:
+номер абонемента и срок возврата;
+
+|Библиотекарь|
+:Передать книгу читателю;
+stop
+
+@enduml

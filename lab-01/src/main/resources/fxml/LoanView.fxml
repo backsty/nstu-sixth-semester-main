@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="pw.backsty.presentation.controller.LoanController"
+      spacing="0" VBox.vgrow="ALWAYS"
+      style="-fx-background-color: transparent;">
+
+    <HBox styleClass="toolbar-panel" alignment="CENTER_LEFT" spacing="10">
+        <FontIcon iconLiteral="mdi2b-book-arrow-right" iconSize="18"
+                  style="-fx-icon-color: #6366f1;"/>
+        <Label text="Выдача и приём книг"
+               style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1e293b;"/>
+    </HBox>
+
+    <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+
+        <!-- ─── ВКЛАДКА ВЫДАЧА ────────────────────────────────────── -->
+        <Tab text="Выдача книги">
+            <content>
+                <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-border-color: transparent;">
+                    <content>
+                        <VBox spacing="12" style="-fx-padding: 16 20 20 20;">
+
+                            <!-- Шаг 1 -->
+                            <VBox styleClass="card" spacing="12" style="-fx-padding: 16 18 16 18;">
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <FontIcon iconLiteral="mdi2c-card-account-details-outline" iconSize="16"
+                                              style="-fx-icon-color: #6366f1;"/>
+                                    <Label text="Шаг 1 — Читательский билет"
+                                           style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                                </HBox>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="cardNumberField"
+                                               promptText="Номер билета (например: 001)"
+                                               styleClass="text-field"
+                                               style="-fx-pref-width: 280px;"
+                                               onAction="#onFindCard"/>
+                                    <Button text="Найти" styleClass="btn-primary" onAction="#onFindCard">
+                                        <graphic><FontIcon iconLiteral="mdi2m-magnify" iconSize="14"/></graphic>
+                                    </Button>
+                                </HBox>
+                                <Label fx:id="cardInfoLabel" text=""
+                                       style="-fx-font-size: 13px; -fx-wrap-text: true; -fx-text-fill: #334155;"/>
+                            </VBox>
+
+                            <!-- Шаг 2 -->
+                            <VBox styleClass="card" spacing="12" style="-fx-padding: 16 18 16 18;">
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <FontIcon iconLiteral="mdi2b-book" iconSize="16"
+                                              style="-fx-icon-color: #6366f1;"/>
+                                    <Label text="Шаг 2 — Экземпляр книги"
+                                           style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                                </HBox>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="inventoryNumberField"
+                                               promptText="Инвентарный номер (например: А8-001)"
+                                               styleClass="text-field"
+                                               style="-fx-pref-width: 280px;"
+                                               onAction="#onFindBookCopy"/>
+                                    <Button text="Найти" styleClass="btn-primary" onAction="#onFindBookCopy">
+                                        <graphic><FontIcon iconLiteral="mdi2m-magnify" iconSize="14"/></graphic>
+                                    </Button>
+                                </HBox>
+                                <Label fx:id="bookInfoLabel" text=""
+                                       style="-fx-font-size: 13px; -fx-wrap-text: true; -fx-text-fill: #334155;"/>
+                            </VBox>
+
+                            <!-- Шаг 3 -->
+                            <VBox styleClass="card" spacing="12" style="-fx-padding: 16 18 16 18;">
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <FontIcon iconLiteral="mdi2c-calendar-check" iconSize="16"
+                                              style="-fx-icon-color: #6366f1;"/>
+                                    <Label text="Шаг 3 — Срок и подтверждение"
+                                           style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                                </HBox>
+                                <HBox spacing="14" alignment="CENTER_LEFT">
+                                    <Label text="Срок выдачи (дней):" styleClass="label-muted"/>
+                                    <Spinner fx:id="daysSpinner" style="-fx-pref-width: 90px;"/>
+                                </HBox>
+                                <Button fx:id="issueButton" text="Выдать книгу"
+                                        styleClass="btn-accent" onAction="#onIssue" disable="true">
+                                    <graphic><FontIcon iconLiteral="mdi2b-book-arrow-right" iconSize="15"/></graphic>
+                                </Button>
+                            </VBox>
+
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </content>
+        </Tab>
+
+        <!-- ─── ВКЛАДКА ПРИЁМ ─────────────────────────────────────── -->
+        <Tab text="Приём книги">
+            <content>
+                <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-border-color: transparent;">
+                    <content>
+                        <VBox spacing="12" style="-fx-padding: 16 20 20 20;">
+
+                            <VBox styleClass="card" spacing="12" style="-fx-padding: 16 18 16 18;">
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <FontIcon iconLiteral="mdi2b-book-arrow-left" iconSize="16"
+                                              style="-fx-icon-color: #6366f1;"/>
+                                    <Label text="Найти абонемент по инвентарному номеру"
+                                           style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                                </HBox>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="returnInventoryField"
+                                               promptText="Инвентарный номер возвращаемой книги"
+                                               styleClass="text-field"
+                                               style="-fx-pref-width: 300px;"
+                                               onAction="#onFindLoanForReturn"/>
+                                    <Button text="Найти" styleClass="btn-primary" onAction="#onFindLoanForReturn">
+                                        <graphic><FontIcon iconLiteral="mdi2m-magnify" iconSize="14"/></graphic>
+                                    </Button>
+                                </HBox>
+                                <Label fx:id="returnLoanInfoLabel" text=""
+                                       style="-fx-font-size: 13px; -fx-wrap-text: true; -fx-text-fill: #334155;"/>
+                            </VBox>
+
+                            <Button fx:id="returnButton" text="Принять книгу"
+                                    styleClass="btn-accent" onAction="#onReturn" disable="true">
+                                <graphic><FontIcon iconLiteral="mdi2b-book-arrow-left" iconSize="15"/></graphic>
+                            </Button>
+
+                            <Button fx:id="extendButton" text="Продлить абонемент"
+                                    styleClass="btn-outline" onAction="#onExtendLoan" disable="true">
+                                <graphic><FontIcon iconLiteral="mdi2c-calendar-plus" iconSize="15"/></graphic>
+                            </Button>
+
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </content>
+        </Tab>
+
+    </TabPane>
+
+</VBox>

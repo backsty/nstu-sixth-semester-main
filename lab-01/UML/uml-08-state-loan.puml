@@ -1,0 +1,55 @@
+@startuml
+scale 1200 width
+title Лаб. работа №1 — Диаграмма состояний: Абонемент (Loan)
+
+skinparam shadowing false
+skinparam state {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    ArrowColor #333333
+    StartColor #1d7a1d
+    EndColor #333333
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+
+[*] --> ACTIVE : issueCopy()
+
+ACTIVE  --> ACTIVE   : extendLoan()\n[dueDate продлён]
+ACTIVE  --> OVERDUE  : [dueDate < сегодня]
+ACTIVE  --> RETURNED : returnCopy()
+ACTIVE  --> LOST     : markLost()
+OVERDUE --> RETURNED : returnCopy()
+OVERDUE --> LOST     : markLost()
+
+RETURNED --> [*]
+LOST     --> [*]
+
+note right of ACTIVE
+  Условия создания абонемента:
+  — LibraryCard.status = ACTIVE
+  — BookCopy.status = AVAILABLE
+  — Активных абонементов < 5
+  — Срок по умолчанию: 14 дней
+end note
+
+note right of OVERDUE
+  При переходе → OVERDUE:
+  NotificationService.sendOverdueNotification()
+  LibraryCard переходит в BLOCKED
+end note
+
+note left of RETURNED
+  ACTIVE → RETURNED: возврат в срок
+  OVERDUE → RETURNED: возврат с просрочкой
+  История хранится в List<LoanHistoryEntry>
+end note
+
+note right of LOST
+  После отметки «Утеряна»:
+  BookCopy.status → WRITTEN_OFF
+end note
+
+@enduml

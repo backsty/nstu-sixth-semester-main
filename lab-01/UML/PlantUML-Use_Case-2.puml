@@ -1,0 +1,113 @@
+@startuml
+scale 1300 width
+skinparam shadowing false
+skinparam ArrowThickness 1
+skinparam defaultFontSize 13
+skinparam actorStyle awesome
+skinparam nodesep 25
+skinparam ranksep 45
+skinparam usecase {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+}
+skinparam rectangle {
+    BackgroundColor #F8F8FF
+    BorderColor #333366
+}
+skinparam package {
+    BackgroundColor #EEF2FF
+    BorderColor #7788BB
+}
+
+left to right direction
+
+actor "Библиотекарь" as Librarian
+actor "Читатель" as Reader
+
+rectangle "Система книговыдачи школьной библиотеки" {
+
+  package "Каталог книг" as CAT {
+    usecase "UC-01 Поиск книг\nв каталоге" as UC01
+    usecase "UC-02 Добавить книгу" as UC02
+    usecase "UC-03 Редактировать книгу" as UC03
+    usecase "UC-04 Удалить книгу" as UC04
+    usecase "UC-05 Добавить экземпляр" as UC05
+    usecase "UC-06 Списать экземпляр" as UC06
+  }
+
+  package "Читательские билеты" as CARD {
+    usecase "UC-07 Оформить\nчитательский билет" as UC07
+    usecase "UC-08 Продлить билет" as UC08
+    usecase "UC-09 Аннулировать билет" as UC09
+    usecase "UC-10 Снять блокировку билета" as UC10
+    usecase "UC-11 Показать QR билета" as UC11
+  }
+
+  package "Книговыдача" as LOAN {
+    usecase "UC-12 Выдать книгу\nна абонемент" as UC12
+    usecase "UC-13 Принять возврат книги" as UC13
+    usecase "UC-14 Продлить абонемент" as UC14
+    usecase "UC-15 Обработать просрочки" as UC15
+    usecase "UC-16 Отметить книгу\nкак утерянную" as UC16
+  }
+
+  package "Справки" as INFO {
+    usecase "UC-17 Просмотреть\nформуляр читателя" as UC17
+    usecase "UC-18 Просмотреть\nучебники по классам" as UC18
+  }
+
+  package "Подпроцессы" as SUB {
+    usecase "Проверить валидность\nбилета" as INC1
+    usecase "Проверить доступность\nэкземпляра" as INC2
+    usecase "Проверить лимит\nкниг у читателя" as INC3
+    usecase "Сгенерировать\nQR-код" as INC4
+    usecase "Отправить уведомление\nо просрочке" as INC5
+  }
+
+  CAT   -[hidden]down- LOAN
+  CARD  -[hidden]down- INFO
+  CAT   -[hidden]right- CARD
+  LOAN  -[hidden]right- INFO
+  INFO  -[hidden]right- SUB
+}
+
+actor "QR-подсистема" as QR
+actor "Сервис\nуведомлений" as Notify
+
+' Stack secondary actors vertically on the right
+QR -[hidden]down- Notify
+
+Librarian --> UC01
+Librarian --> UC02
+Librarian --> UC03
+Librarian --> UC04
+Librarian --> UC05
+Librarian --> UC06
+Librarian --> UC07
+Librarian --> UC08
+Librarian --> UC09
+Librarian --> UC10
+Librarian --> UC11
+Librarian --> UC12
+Librarian --> UC13
+Librarian --> UC14
+Librarian --> UC15
+Librarian --> UC16
+Librarian --> UC17
+Librarian --> UC18
+
+Reader --> UC12
+Reader --> UC13
+Reader --> UC17
+
+UC07 ..> INC4 : <<include>>
+UC11 ..> INC4 : <<include>>
+UC12 ..> INC1 : <<include>>
+UC12 ..> INC2 : <<include>>
+UC12 ..> INC3 : <<include>>
+UC15 ..> INC5 : <<include>>
+
+INC4 --> QR
+INC5 --> Notify
+
+@enduml

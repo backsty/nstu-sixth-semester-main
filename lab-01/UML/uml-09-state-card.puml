@@ -1,0 +1,55 @@
+@startuml
+scale 1200 width
+title Лаб. работа №1 — Диаграмма состояний: Читательский билет (LibraryCard)
+
+skinparam shadowing false
+skinparam state {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    ArrowColor #333333
+    StartColor #1d7a1d
+    EndColor #333333
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #AAAAAA
+}
+
+[*] --> ACTIVE : issueLibraryCard()
+
+ACTIVE    --> BLOCKED   : [hasOverdueLoans()]
+ACTIVE    --> EXPIRED   : [expiryDate < сегодня]
+ACTIVE    --> CANCELLED : cancelLibraryCard()
+BLOCKED   --> ACTIVE    : unblockCard()
+BLOCKED   --> CANCELLED : cancelLibraryCard()
+EXPIRED   --> ACTIVE    : renewLibraryCard()
+EXPIRED   --> CANCELLED : cancelLibraryCard()
+
+CANCELLED --> [*]
+
+note right of ACTIVE
+  Срок действия: 1 год от issueDate.
+  При оформлении генерируется QR-код.
+  Максимум книг одновременно: 5 шт.
+end note
+
+note right of BLOCKED
+  Блокировка снимается только вручную
+  через unblockCard() после возврата
+  всех просроченных книг.
+end note
+
+note bottom of EXPIRED
+  Переход в EXPIRED — автоматически
+  при проверке expiryDate < сегодня.
+  Продление: renewLibraryCard()
+  переводит обратно в ACTIVE на 1 год.
+end note
+
+note right of CANCELLED
+  Безвозвратный конечный статус.
+  Запись сохраняется в системе
+  как архивная.
+end note
+
+@enduml

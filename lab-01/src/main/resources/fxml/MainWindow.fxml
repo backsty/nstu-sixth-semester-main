@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane xmlns="http://javafx.com/javafx/25"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="pw.backsty.presentation.controller.MainController"
+            fx:id="rootPane"
+            minWidth="1280" minHeight="760"
+            prefWidth="1420" prefHeight="850">
+
+    <!-- ══ SIDEBAR ══════════════════════════════════════════════════════ -->
+    <left>
+        <VBox styleClass="sidebar">
+
+            <!-- Логотип -->
+            <VBox styleClass="sidebar-logo-box" spacing="3">
+                <HBox spacing="11" alignment="CENTER_LEFT">
+                    <!-- mdi2b-book-open-page-variant: открытая книга -->
+                    <FontIcon iconLiteral="mdi2b-book-open-page-variant" iconSize="26"/>
+                    <VBox spacing="1">
+                        <Label text="Библиотека" styleClass="sidebar-logo-title"/>
+                        <Label text="Система книговыдачи" styleClass="sidebar-logo-sub"/>
+                    </VBox>
+                </HBox>
+            </VBox>
+
+            <!-- Пункты меню -->
+            <VBox VBox.vgrow="ALWAYS" spacing="1" style="-fx-padding: 8 0 8 0;">
+
+                <Label text="КАТАЛОГ" styleClass="sidebar-section"/>
+
+                <Button text="Все книги" styleClass="nav-btn" onAction="#showBookCatalog">
+                    <graphic><FontIcon iconLiteral="mdi2b-book-multiple" iconSize="17"/></graphic>
+                </Button>
+
+                <Label text="АБОНЕМЕНТ" styleClass="sidebar-section"/>
+
+                <Button text="Выдача / Приём" styleClass="nav-btn" onAction="#showLoanIssue">
+                    <graphic><FontIcon iconLiteral="mdi2b-book-arrow-right" iconSize="17"/></graphic>
+                </Button>
+
+                <Button text="Просрочки" styleClass="nav-btn" onAction="#showOverdue">
+                    <graphic><FontIcon iconLiteral="mdi2a-alarm-light-outline" iconSize="17"/></graphic>
+                </Button>
+
+                <Label text="ЧИТАТЕЛИ" styleClass="sidebar-section"/>
+
+                <Button text="Читательские билеты" styleClass="nav-btn" onAction="#showLibraryCards">
+                    <graphic><FontIcon iconLiteral="mdi2c-card-account-details-outline" iconSize="17"/></graphic>
+                </Button>
+
+                <Button text="Формуляр читателя" styleClass="nav-btn" onAction="#showReaderForm">
+                    <graphic><FontIcon iconLiteral="mdi2a-account-details" iconSize="17"/></graphic>
+                </Button>
+
+                <Button text="Учебники по классам" styleClass="nav-btn" onAction="#showTextbookSets">
+                    <graphic><FontIcon iconLiteral="mdi2s-school-outline" iconSize="17"/></graphic>
+                </Button>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+            </VBox>
+
+            <!-- Версия -->
+            <HBox spacing="6" alignment="CENTER_LEFT" styleClass="sidebar-version">
+                <FontIcon iconLiteral="mdi2i-information-outline" iconSize="12"/>
+                <Label text="v1.0  ·  НГТУ 2026"/>
+            </HBox>
+
+        </VBox>
+    </left>
+
+    <!-- ══ ПРАВАЯ ОБЛАСТЬ ═════════════════════════════════════════════ -->
+    <center>
+        <VBox>
+
+            <!-- Топбар -->
+            <HBox styleClass="topbar" alignment="CENTER_LEFT">
+                <Label fx:id="statusLabel" text="Каталог книг" styleClass="topbar-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox alignment="CENTER_RIGHT" spacing="6">
+                    <FontIcon iconLiteral="mdi2c-calendar-today" iconSize="14"/>
+                    <Label fx:id="dateLabel" text="" styleClass="topbar-date"/>
+                </HBox>
+            </HBox>
+
+            <!-- Контент -->
+            <StackPane fx:id="centerPane" VBox.vgrow="ALWAYS"
+                       style="-fx-background-color: transparent;"/>
+
+            <!-- Статусбар -->
+            <HBox styleClass="statusbar" alignment="CENTER_LEFT" spacing="12">
+                <FontIcon iconLiteral="mdi2c-circle-medium" iconSize="10"/>
+                <Label text="Система готова к работе" styleClass="statusbar-text"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="Школьная библиотека · backsty" styleClass="statusbar-accent"/>
+            </HBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>

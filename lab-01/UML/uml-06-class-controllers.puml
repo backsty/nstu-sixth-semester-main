@@ -1,0 +1,158 @@
+@startuml
+scale 1080 width
+left to right direction
+title Лаб. работа №1 — Диаграмма классов 6/7\nСлой представления: AppContext и контроллеры
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontSize 18
+skinparam titleFontSize 22
+skinparam noteFontSize 16
+skinparam nodesep 55
+skinparam ranksep 70
+skinparam ArrowThickness 1.2
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #555555
+    HeaderBackgroundColor #D0DAFC
+}
+skinparam interface {
+    BackgroundColor #E8F8E8
+    BorderColor #2A7A2A
+}
+skinparam note {
+    BackgroundColor #F7F2D7
+    BorderColor #AAAAAA
+}
+hide empty members
+
+package "application.service <<extern>>" {
+    class LendingService <<extern>>
+    class QrCodeService <<extern>>
+}
+
+package "domain.repository <<extern>>" {
+    interface BookRepository <<interface extern>>
+    interface LoanRepository <<interface extern>>
+    interface LibraryCardRepository <<interface extern>>
+    interface PersonRepository <<interface extern>>
+}
+
+package "presentation.controller" {
+
+    class AppContext <<service locator>> {
+        - instance : AppContext
+        - bookRepository : BookRepository
+        - loanRepository : LoanRepository
+        - cardRepository : LibraryCardRepository
+        - personRepository : PersonRepository
+        - qrCodeService : QrCodeService
+        - lendingService : LendingService
+        ..
+        + getInstance() : AppContext
+        + getBookRepository() : BookRepository
+        + getLoanRepository() : LoanRepository
+        + getCardRepository() : LibraryCardRepository
+        + getPersonRepository() : PersonRepository
+        + getLendingService() : LendingService
+        + getQrCodeService() : QrCodeService
+    }
+
+    together {
+        class MainController <<controller>> {
+            + showBookCatalog() : void
+            + showLoanIssue() : void
+            + showOverdue() : void
+        }
+
+        class BookCatalogController <<controller>> {
+            - bookRepository : BookRepository
+            ..
+            + onSearch() : void
+            + onAddBook() : void
+            + onAddCopy() : void
+        }
+
+        class LibraryCardController <<controller>> {
+            - cardRepository : LibraryCardRepository
+            - lendingService : LendingService
+            ..
+            + onCreateCard() : void
+            + onRenewSelected() : void
+            + onShowQr() : void
+        }
+
+        class LoanController <<controller>> {
+            - lendingService : LendingService
+            - bookRepository : BookRepository
+            ..
+            + onFindCard() : void
+            + onIssue() : void
+            + onReturn() : void
+        }
+
+        class OverdueController <<controller>> {
+            - lendingService : LendingService
+            - loanRepository : LoanRepository
+            ..
+            + onRefresh() : void
+            + onProcessOverdue() : void
+            + onMarkLost() : void
+        }
+
+        class ReaderFormController <<controller>> {
+            - cardRepository : LibraryCardRepository
+            ..
+            + onFindCard() : void
+        }
+
+        class TextbookSetController <<controller>> {
+            - bookRepository : BookRepository
+            ..
+            + onFilterByClass() : void
+            + onClearFilter() : void
+        }
+    }
+}
+
+LendingService -[hidden]r- QrCodeService
+BookRepository -[hidden]r- LoanRepository
+LoanRepository -[hidden]r- LibraryCardRepository
+LibraryCardRepository -[hidden]r- PersonRepository
+
+MainController -[hidden]r- BookCatalogController
+BookCatalogController -[hidden]r- LibraryCardController
+LibraryCardController -[hidden]r- LoanController
+LoanController -[hidden]d- OverdueController
+OverdueController -[hidden]r- ReaderFormController
+ReaderFormController -[hidden]r- TextbookSetController
+
+AppContext -[hidden]r- MainController
+BookRepository -[hidden]d- AppContext
+
+AppContext *--> BookRepository : bookRepository
+AppContext *--> LoanRepository : loanRepository
+AppContext *--> LibraryCardRepository : cardRepository
+AppContext *--> PersonRepository : personRepository
+AppContext *--> LendingService : lendingService
+AppContext *--> QrCodeService : qrCodeService
+
+MainController ..> AppContext : uses
+BookCatalogController ..> AppContext : uses
+LibraryCardController ..> AppContext : uses
+LoanController ..> AppContext : uses
+OverdueController ..> AppContext : uses
+ReaderFormController ..> AppContext : uses
+TextbookSetController ..> AppContext : uses
+
+note bottom of AppContext
+  Service Locator / Singleton.
+  Один объект хранит все сервисы
+  и репозитории приложения.
+  Контроллеры получают зависимости
+  через AppContext.getInstance().
+end note
+
+@enduml
