@@ -1,0 +1,104 @@
+@startuml
+left to right direction
+scale 1300 width
+
+title Лаб. работа №3 — Граф навигации между окнами GUI
+
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam defaultFontSize 19
+skinparam titleFontSize 24
+skinparam noteFontSize 16
+skinparam ArrowThickness 1.4
+skinparam ranksep 55
+skinparam nodesep 45
+skinparam wrapWidth 300
+skinparam rectangle {
+  BackgroundColor #FAFAFA
+  BorderColor #555555
+}
+skinparam actor {
+  BorderColor #444444
+  BackgroundColor #F7F7F7
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #AAAAAA
+}
+
+actor "Библиотекарь" as User
+
+rectangle "Главное окно\nMainWindow" as Main
+rectangle "Боковое меню\nнавигации" as Nav
+
+package "Рабочие окна" as Win {
+  rectangle "Каталог книг\nBookCatalogView" as WBook
+  rectangle "Читательские билеты\nLibraryCardView" as WCards
+  rectangle "Выдача и прием книг\nLoanView" as WLoan
+  rectangle "Формуляр читателя\nReaderFormView" as WReader
+  rectangle "Учебники по классам\nTextbookSetView" as WText
+  rectangle "Просрочки\nOverdueView" as WOver
+
+  WBook -[hidden]right-> WCards
+  WCards -[hidden]right-> WLoan
+  WReader -[hidden]right-> WText
+  WText -[hidden]right-> WOver
+  WBook -[hidden]down-> WReader
+  WCards -[hidden]down-> WText
+  WLoan -[hidden]down-> WOver
+}
+
+package "Диалоги по окнам" as Dialogs {
+  rectangle "Диалоги CatalogView:\n• BookFormDialog\n• AddCopyDialog\n• ConfirmDialog\n• Alert" as DBBook
+  rectangle "Диалоги LibraryCardView:\n• PersonFormDialog\n• RenewCardDialog\n• QrCodeDialog\n• ConfirmDialog\n• Alert" as DBCards
+  rectangle "Диалоги LoanView:\n• ExtendLoanDialog\n• ConfirmDialog\n• Alert" as DBLoan
+  rectangle "Диалоги ReaderFormView:\n• Alert" as DBReader
+  rectangle "Диалоги TextbookSetView:\n• Alert" as DBText
+  rectangle "Диалоги OverdueView:\n• ConfirmDialog\n• Alert" as DBOver
+
+  DBBook -[hidden]right-> DBCards
+  DBCards -[hidden]right-> DBLoan
+  DBReader -[hidden]right-> DBText
+  DBText -[hidden]right-> DBOver
+  DBBook -[hidden]down-> DBReader
+  DBCards -[hidden]down-> DBText
+  DBLoan -[hidden]down-> DBOver
+}
+
+' Выравнивание блоков диалогов по строкам соответствующих окон
+WBook -[hidden]right-> DBBook
+WCards -[hidden]right-> DBCards
+WLoan -[hidden]right-> DBLoan
+WReader -[hidden]right-> DBReader
+WText -[hidden]right-> DBText
+WOver -[hidden]right-> DBOver
+
+User --> Main : запуск приложения
+Main --> Nav
+
+Nav --> WBook : Все книги
+Nav --> WCards : Читательские билеты
+Nav --> WLoan : Выдача / Прием
+Nav --> WReader : Формуляр читателя
+Nav --> WText : Учебники по классам
+Nav --> WOver : Просрочки
+
+WBook ..right..> DBBook : открыть диалоги
+WCards ..right..> DBCards : открыть диалоги
+WLoan ..right..> DBLoan : открыть диалоги
+WReader ..right..> DBReader : открыть диалоги
+WText ..right..> DBText : открыть диалоги
+WOver ..right..> DBOver : открыть диалоги
+
+note bottom of Main
+  Центральная область MainWindow
+  подгружает один рабочий экран за раз.
+end note
+
+legend right
+  Сплошная стрелка: переход между основными окнами
+  Пунктирная стрелка: вызов модального диалога
+endlegend
+
+@enduml
